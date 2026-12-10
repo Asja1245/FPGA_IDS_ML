@@ -60,39 +60,78 @@ has not been individually verified.
 
 ## 5. Binary BENIGN/ATTACK Conflicts
 
-Candidate feature hashes were extracted and checked against
-all 63 processed CSV files.
+### 5.1 Standardized hash investigation
+
+The binary conflict investigation was repeated using all
+39 input features converted to `float64` before calculating
+the feature hashes. This was done to maintain consistent
+numeric representation across the processed CSV files.
+
+The full dataset produced 856 candidate feature hashes.
+All 856 candidates were found when scanning the 63 processed
+CSV files.
+
+### 5.2 Exact feature-vector verification
+
+For every candidate hash, the actual 39-feature values were
+collected and compared as complete feature tuples.
 
 Verification results:
 
-- Candidate hashes: 849
-- Candidate hashes found in the processed CSV files: 849
-- Candidate hashes with one distinct feature vector: 849
+- Candidate hashes: 856
+- Candidate hashes found: 856
+- Records examined: 25,157
+- Candidate hashes with one distinct feature vector: 856
 - Candidate hashes with multiple feature vectors: 0
-- Groups containing both BENIGN and ATTACK: 847
-- Records in the 847 binary-conflicting groups: 24,844
-- BENIGN records in those groups: 2,650
-- ATTACK records in those groups: 22,194
+- Exact feature vectors containing both BENIGN and ATTACK: 856
+- Records in these conflicting groups: 25,157
+- BENIGN records: 2,693
+- ATTACK records: 22,464
 
-The remaining two candidate hashes each correspond to a
-single record. Their labels are `DOS-UDP_FLOOD` and
-`DDOS-PSHACK_FLOOD`, respectively. Since neither record has
-a corresponding BENIGN record with the same feature vector,
-they are not binary-conflicting groups.
+Therefore, all 856 candidate groups correspond to distinct
+feature vectors that have both BENIGN and ATTACK labels.
+No multiple-feature-vector groups were found among these
+candidate hashes.
 
-An independent comparison of the sorted hash-label file
-against the original processed CSV files found identical
-per-hash label counts for all 849 candidate hashes.
+### 5.3 Relationship with the Number feature
 
-The total records across all 849 candidate hashes were
-24,846. The additional two records are outside the 847
-binary-conflicting groups.
+A separate analysis of the `Number=10` subset identified
+855 binary-conflicting feature vectors.
+
+Comparison with the full-dataset investigation:
+
+- Full-dataset conflicting feature vectors: 856
+- Conflicting feature vectors with Number=10: 855
+- Conflicting feature vectors outside Number=10: 1
+
+The remaining feature vector has `Number=1`. Its two records
+were located in:
+
+- Merged13.csv: BENIGN
+- Merged34.csv: DNS_SPOOFING
+
+An exact comparison confirmed that all 39 feature values
+of these two records are identical.
+
+### 5.4 Correction to preliminary results
+
+An earlier investigation reported 849 candidate hashes and
+847 binary-conflicting groups. Those figures came from the
+preliminary hash analysis and are superseded by the
+standardized investigation and exact feature-vector
+verification documented above.
+
+The verified full-dataset result is 856 conflicting
+feature vectors, not 847.
 
 ## 6. Interpretation
 
 Identical supplied feature vectors associated with different
-labels indicate that the provided feature representation
+binary labels indicate that the provided feature representation
 does not distinguish those observations.
+
+A classifier receiving only these 39 features cannot assign
+different predictions to identical feature vectors.
 
 This does not, by itself, establish that the dataset labels
 are incorrect. The differences may involve information
@@ -112,10 +151,12 @@ approach.
    both training and test sets without considering the
    resulting evaluation leakage.
 5. Consider group-aware train/test splitting.
-6. Report these dataset limitations when interpreting
+6. Decide how conflicting-label groups will be handled and
+   document the decision before model evaluation.
+7. Report these dataset limitations when interpreting
    model performance.
-7. Investigate whether the supplied features can be
-   extracted from live network traffic before FPGA deployment.
+8. Investigate whether the supplied features can be extracted
+   from live network traffic before FPGA deployment.
 
 ## 8. Current Status
 
@@ -124,8 +165,10 @@ approach.
 - Selected exact duplicate verification: Completed.
 - Multiclass feature-conflict aggregation: Completed.
 - Selected multiclass conflict verification: Completed.
-- Binary conflict candidate verification: Completed.
-- Per-hash cross-check against original processed CSVs: Completed.
+- Standardized full-dataset binary conflict aggregation: Completed.
+- Verification of all 856 binary candidate feature vectors:
+  Completed.
+- Number=10 binary conflict investigation: Completed.
 - Final data-handling decision: Pending.
 
 No dataset records have been deleted or relabelled as a
