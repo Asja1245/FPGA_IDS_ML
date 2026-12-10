@@ -74,8 +74,11 @@ Verification results:
 - BENIGN records in those groups: 2,650
 - ATTACK records in those groups: 22,194
 
-The remaining two candidate hashes do not contain both
-BENIGN and ATTACK labels.
+The remaining two candidate hashes each correspond to a
+single record. Their labels are `DOS-UDP_FLOOD` and
+`DDOS-PSHACK_FLOOD`, respectively. Since neither record has
+a corresponding BENIGN record with the same feature vector,
+they are not binary-conflicting groups.
 
 An independent comparison of the sorted hash-label file
 against the original processed CSV files found identical
