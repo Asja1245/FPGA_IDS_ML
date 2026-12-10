@@ -1,31 +1,41 @@
 import pandas as pd
+import numpy as np
 from pathlib import Path
 
-folder = Path("dataset/CICIoT2023/processed")
+DATASET = Path("dataset/CICIoT2023/processed")
+HASH_FILE = Path("/tmp/ciciot2023_row_hashes.txt")
 
-seen = set()
+# Start with a fresh hash file.
+if HASH_FILE.exists():
+    HASH_FILE.unlink()
+
 total_rows = 0
-duplicate_rows = 0
 
-for file in sorted(folder.glob("Merged*.csv")):
-    print(f"Checking {file.name}...")
+with HASH_FILE.open("w") as output:
+    for file in sorted(DATASET.glob("Merged*.csv")):
+        print(f"Processing {file.name}...")
 
-    for chunk in pd.read_csv(file, chunksize=200_000):
-        total_rows += len(chunk)
+        for chunk in pd.read_csv(
+            file,
+            chunksize=200_000,
+            dtype={"Label": "string"}
+        ):
+            hashes = pd.util.hash_pandas_object(
+                chunk,
+                index=False
+            ).to_numpy(dtype="uint64")
 
-        hashes = pd.util.hash_pandas_object(
-            chunk, index=False
-        )
+            # Write one fixed-width hexadecimal hash per line.
+            np.savetxt(
+                output,
+                hashes.reshape(-1, 1),
+                fmt="%016x"
+            )
 
-        for value in hashes:
-            value = int(value)
+            total_rows += len(chunk)
 
-            if value in seen:
-                duplicate_rows += 1
-            else:
-                seen.add(value)
-
-print("\n=== DUPLICATE SUMMARY ===")
-print("Total records:", total_rows)
-print("Duplicate records:", duplicate_rows)
-print("Unique hash values:", len(seen))
+print("\n=== HASH GENERATION COMPLETE ===")
+print("Total records processed:", total_rows)
+print("Expected records:       45019234")
+print("Hash file:", HASH_FILE)
+print("Hash file size (GB):", round(HASH_FILE.stat().st_size / 1e9, 2))
