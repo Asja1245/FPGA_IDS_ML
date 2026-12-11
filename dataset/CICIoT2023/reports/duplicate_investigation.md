@@ -157,7 +157,6 @@ approach.
    model performance.
 8. Investigate whether the supplied features can be extracted
    from live network traffic before FPGA deployment.
-
 ## 8. Current Status
 
 - Missing-value cleaning: Completed.
@@ -169,7 +168,30 @@ approach.
 - Verification of all 856 binary candidate feature vectors:
   Completed.
 - Number=10 binary conflict investigation: Completed.
-- Final data-handling decision: Pending.
+- Group-aware Number=10 experimental split: Completed.
+- Binary label mapping: BENIGN retained as BENIGN;
+  all attack categories mapped to ATTACK.
+- Conflicting feature groups excluded from the Number=10
+  experimental dataset: 855 groups, 25,155 records.
 
-No dataset records have been deleted or relabelled as a
-result of this investigation.
+### Final data-handling decision
+
+The original processed CICIoT2023 dataset remains unchanged.
+
+For the initial Number=10 binary classification experiment,
+the 855 feature groups containing conflicting BENIGN/ATTACK
+labels were excluded. The remaining records were divided
+into training and testing subsets using a group-aware split.
+
+The training subset was further divided into model-training
+and validation subsets using a group-aware split.
+
+Identical feature groups are kept within a single subset to
+avoid group overlap between training, validation, and testing.
+
+The held-out testing subset is reserved for final model
+evaluation.
+
+These decisions apply to the current experimental subset
+and do not imply that the original CICIoT2023 dataset has
+been modified.
