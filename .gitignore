@@ -27,3 +27,6 @@ models/*.onnx
 *.tmp
 *.log
 .DS_Store
+
+# Generated experiment datasets
+dataset/CICIoT2023/experiments/
