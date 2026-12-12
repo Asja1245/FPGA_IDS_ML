@@ -610,6 +610,80 @@ The experiment script is:
 
 ---
 
+### 8.5 Random Forest maximum-depth experiment
+
+#### Objective and experimental setup
+
+A second controlled Random Forest experiment was conducted to investigate the effect of maximum tree depth on intrusion-detection performance and ensemble complexity.
+
+The experiment used the same reduced 30-feature CICIoT2023 Number=10 dataset and the same group-aware training and validation partitions.
+
+| Parameter | Configuration |
+|---|---|
+| Algorithm | Random Forest |
+| Number of trees | 100 |
+| Maximum depths tested | 6, 8, 10, 12, 15, 17, 19, 21 |
+| Criterion | Gini |
+| Maximum features | sqrt |
+| Minimum samples split | 2 |
+| Minimum samples leaf | 1 |
+| Number of parallel jobs | 4 |
+| Random state | 42 |
+| Training records | 1,400,808 |
+| Validation records | 350,203 |
+| Input features | 30 |
+
+Only the maximum tree depth (`max_depth`) was varied. All other model parameters, data partitions and the random state were kept constant.
+
+#### Experimental results
+
+The following results were obtained on the validation partition.
+
+| Maximum depth | Accuracy | Balanced accuracy | Macro-F1 | Total nodes | Total leaves | Training time (s) | Prediction time (s) |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 6 | 81.0490% | 0.809578 | 0.809897 | 11,648 | 5,874 | 57.222 | 0.458 |
+| 8 | 82.8111% | 0.827698 | 0.827765 | 42,406 | 21,253 | 73.215 | 0.622 |
+| 10 | 83.8608% | 0.838512 | 0.838377 | 131,978 | 66,039 | 81.953 | 0.666 |
+| 12 | 84.4682% | 0.844841 | 0.844522 | 359,674 | 179,887 | 92.580 | 0.718 |
+| 15 | 85.1460% | 0.851808 | 0.851344 | 1,241,670 | 620,885 | 110.127 | 1.230 |
+| 17 | 85.5184% | 0.855622 | 0.855086 | 2,444,610 | 1,222,355 | 124.275 | 1.608 |
+| 19 | 85.8237% | 0.858687 | 0.858142 | 4,182,302 | 2,091,201 | 123.623 | 1.672 |
+| 21 | **86.0906%** | **0.861384** | **0.860817** | 6,654,984 | 3,327,542 | 127.958 | 2.186 |
+
+#### Observations and interpretation
+
+The main observations are:
+
+- Validation accuracy and Macro-F1 increased across all tested maximum depths, from depth 6 through depth 21.
+- The best result among the tested configurations was obtained at maximum depth 21, achieving 86.0906% accuracy, 0.861384 balanced accuracy and 0.860817 Macro-F1.
+- Increasing the maximum depth from 19 to 21 improved accuracy by approximately 0.2669 percentage points and Macro-F1 by approximately 0.2675 percentage points.
+- This improvement came with an increase in total nodes from 4,182,302 to 6,654,984, approximately 59.1%.
+- The validation prediction time increased from 1.672 seconds to 2.186 seconds for the complete validation batch.
+- The total node count increased substantially at higher depths as the maximum tree depth increased, demonstrating a trade-off between detection performance and model complexity.
+
+Maximum depth 21 is the best-performing Random Forest configuration in this experiment. However, it is a candidate for further evaluation rather than a final model selection. The experiment was limited to the tested depths, one random state and one validation partition.
+
+Total node and leaf counts are software-level measures of ensemble structure. They are not direct measurements of FPGA LUT, flip-flop, BRAM or DSP utilisation. Actual hardware resource utilisation and inference latency must be measured after FPGA implementation.
+
+The reported prediction times represent batch prediction over 350,203 validation records. They are not single-packet or end-to-end hardware latency measurements.
+
+#### Results and reproducibility
+
+The consolidated results are stored in:
+
+`results/random_forest_depth_comparison.csv`
+
+The experiment scripts are:
+
+- `experiment_random_forest_depth.py`
+- `experiment_random_forest_depth_extension.py`
+- `experiment_random_forest_depth_19.py`
+- `experiment_random_forest_depth_21.py`
+
+The individual output CSV files are also retained under `results/`.
+
+---
+
 ## 9. Important Evaluation Considerations
 
 ### 9.1 Validation versus final test performance
@@ -656,9 +730,9 @@ https://github.com/Asja1245/FPGA_IDS_ML
 
 Latest confirmed pushed commit:
 
-`e1f441d` – Add Decision Tree depth complexity experiment.
+`ba5c1fa` – Add Random Forest ensemble-size experiment.
 
-The Logistic Regression, Linear SVM and Gaussian Naive Bayes reduced-feature experiments have been completed and documented alongside the other reduced-feature experiments. The Decision Tree depth experiment has been completed for 11 configurations, with consolidated results in `results/decision_tree_depth_comparison.csv`. The Random Forest ensemble-size experiment has also been completed for six configurations, with results in `results/random_forest_size_comparison.csv`.
+The Logistic Regression, Linear SVM and Gaussian Naive Bayes reduced-feature experiments have been completed and documented alongside the other reduced-feature experiments. The Decision Tree depth experiment has been completed for 11 configurations, with consolidated results in `results/decision_tree_depth_comparison.csv`. The Random Forest ensemble-size experiment has been completed for six configurations, with results in `results/random_forest_size_comparison.csv`. The Random Forest maximum-depth experiment has also been completed for eight configurations, with consolidated results in `results/random_forest_depth_comparison.csv`.
 
 Experiment scripts include:
 
@@ -678,6 +752,10 @@ Experiment scripts include:
 - `analyze_feature_correlations.py`
 - `experiment_decision_tree_depth.py`
 - `experiment_random_forest_size.py`
+- `experiment_random_forest_depth.py`
+- `experiment_random_forest_depth_extension.py`
+- `experiment_random_forest_depth_19.py`
+- `experiment_random_forest_depth_21.py`
 
 **Reduced-feature scripts**
 - `train_logistic_regression_reduced.py`
@@ -704,6 +782,7 @@ Decision Tree depth experiment results:
 - `results/decision_tree_depth_comparison.csv` (consolidated results)
 - Individual depth experiment CSV files are also retained under `results/`.
 - `results/random_forest_size_comparison.csv` (Random Forest ensemble-size results).
+- `results/random_forest_depth_comparison.csv` (Random Forest maximum-depth results).
 
 Generated model artifacts are stored under `models/` and ignored by Git.
 
@@ -733,6 +812,7 @@ Generated model artifacts are stored under `models/` and ignored by Git.
 | Consolidated feature-reduction comparison | Completed |
 | Decision Tree depth and model-complexity experiment (11 configurations) | Completed |
 | Random Forest ensemble-size experiment (6 configurations) | Completed |
+| Random Forest maximum-depth experiment (8 configurations) | Completed |
 | Further hyperparameter tuning of other candidate algorithms | Pending |
 | Final held-out test evaluation | Pending |
 | Model selection for FPGA implementation | Pending |
@@ -748,15 +828,16 @@ Generated model artifacts are stored under `models/` and ignored by Git.
 
 The planned next activities are:
 
-1. Use the completed baseline and feature-reduction comparisons to identify promising candidate algorithms. Include the depth-17 Decision Tree as a candidate for further evaluation, based on its best validation result in the completed depth experiment.
-2. Extend controlled hyperparameter and model-complexity experiments to other promising algorithms. Retain the depth-17 Decision Tree and the 50-tree and 100-tree Random Forest configurations as candidates for further evaluation.
-3. Compare detection performance with model structure and implementation requirements.
-4. Investigate hardware-friendly model representations and implementation requirements.
-5. Select candidate models based on detection performance and implementation complexity.
-6. Evaluate selected models using the untouched held-out test partition.
-7. Begin FPGA implementation and measure actual LUT, FF, BRAM and DSP utilisation.
-8. Develop the Ethernet packet reception and feature-extraction pipeline.
-9. Integrate classification and UART output for the live demonstration.
-10. Measure hardware inference latency and end-to-end processing performance.
+1. Use the completed baseline, feature-reduction and model-complexity comparisons to identify promising candidate algorithms.
+2. Retain the depth-17 Decision Tree as a candidate based on its best validation result in the Decision Tree depth experiment.
+3. Retain the 50-tree and 100-tree Random Forest configurations from the ensemble-size experiment, and the 100-tree Random Forest with maximum depth 21 from the maximum-depth experiment, as candidates for further evaluation.
+4. Compare detection performance with model structure and hardware implementation requirements.
+5. Investigate hardware-friendly model representations and implementation requirements.
+6. Select candidate models based on detection performance and implementation complexity.
+7. Evaluate selected models using the untouched held-out test partition.
+8. Begin FPGA implementation and measure actual LUT, FF, BRAM and DSP utilisation.
+9. Develop the Ethernet packet reception and feature-extraction pipeline.
+10. Integrate classification and UART output for the live demonstration.
+11. Measure hardware inference latency and end-to-end processing performance.
 
-The final algorithm will be selected based on experimental evidence, including detection performance and FPGA implementation requirements, rather than baseline accuracy alone.
+The final algorithm and configuration will be selected based on experimental evidence, including detection performance and FPGA implementation requirements, rather than validation accuracy alone.
