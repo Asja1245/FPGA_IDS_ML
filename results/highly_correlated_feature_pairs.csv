@@ -1,0 +1,13 @@
+Feature 1,Feature 2,Correlation,Absolute correlation
+fin_flag_number,fin_count,1.0,1.0
+syn_flag_number,syn_count,1.0,1.0
+rst_flag_number,rst_count,1.0,1.0
+ARP,IPv,-1.0,1.0
+AVG,Tot size,1.0,1.0
+ARP,LLC,-1.0,1.0
+IPv,LLC,1.0,1.0
+Tot sum,AVG,1.0,1.0
+Tot sum,Tot size,1.0,1.0
+ack_flag_number,ack_count,0.9999999999999967,0.9999999999999967
+Max,Std,0.9679577453700033,0.9679577453700033
+TCP,UDP,-0.955535360703916,0.955535360703916
