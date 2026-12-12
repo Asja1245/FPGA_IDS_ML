@@ -1,0 +1,3 @@
+Model,Feature_Set,Number_of_Features,Accuracy,Macro_F1,Training_Time_s,Prediction_Time_s
+Linear SVM,Original,38,0.7361558867,0.7352345931,27.340,0.116
+Linear SVM,Reduced,30,0.7361673087,0.7352482017,22.897,0.109

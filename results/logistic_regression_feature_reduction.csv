@@ -1,0 +1,3 @@
+Model,Feature_Set,Number_of_Features,Accuracy,Macro_F1,Training_Time_s,Prediction_Time_s
+Logistic Regression,Original,38,0.7373266363,0.7364980483,4.207,0.112
+Logistic Regression,Reduced,30,0.7369868334,0.7361342144,5.858,0.096

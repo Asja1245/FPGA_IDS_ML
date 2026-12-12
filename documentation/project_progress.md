@@ -391,14 +391,58 @@ Configuration retained from the original baseline:
 
 **Observation:** Classification performance remained unchanged at the reported precision. Training time decreased by approximately 13.1%, while serialized model size changed only marginally. The reduced-feature run had a higher batch prediction time; repeated measurements would be required to determine whether this difference is consistent.
 
-### 6.6 Overall interpretation of feature-reduction experiments
+### 6.6 Logistic Regression
 
-The five algorithms evaluated with both feature sets show different responses to feature reduction:
+The original and reduced-feature experiments used the same StandardScaler and LogisticRegression configuration (`solver="lbfgs"`, `max_iter=100`, `tol=1e-3`, `random_state=42`).
+
+| Metric | Original (38 features) | Reduced (30 features) |
+|---|---:|---:|
+| Accuracy | 73.7327% | 73.6987% |
+| Macro-F1 | 73.6498% | 73.6134% |
+| Training time | 4.207 s | 5.858 s |
+| Validation prediction time | 0.112 s | 0.096 s |
+
+**Observation:** Accuracy and Macro-F1 changed only marginally after removing eight features. Training time increased in this run, while batch prediction time decreased. These timing measurements are individual observations and should not be treated as definitive performance differences.
+
+### 6.7 Linear SVM
+
+Both experiments used StandardScaler followed by LinearSVC with `C=1.0`, `max_iter=1000`, `tol=1e-3` and `random_state=42`.
+
+| Metric | Original (38 features) | Reduced (30 features) |
+|---|---:|---:|
+| Accuracy | 73.6156% | 73.6167% |
+| Macro-F1 | 73.5235% | 73.5248% |
+| Training time | 27.340 s | 22.897 s |
+| Validation prediction time | 0.116 s | 0.109 s |
+
+**Observation:** Classification performance remained practically unchanged. Training time decreased by approximately 16.3%, and batch prediction time decreased by approximately 6.0% in these runs. The classifier converged in six iterations in both experiments.
+
+### 6.8 Gaussian Naive Bayes
+
+Both experiments used the default `GaussianNB` configuration.
+
+| Metric | Original (38 features) | Reduced (30 features) |
+|---|---:|---:|
+| Accuracy | 61.6888% | 61.2333% |
+| Macro-F1 | 58.8342% | 57.3250% |
+| Training time | 1.173 s | 0.872 s |
+| Validation prediction time | 0.145 s | 0.178 s |
+| BENIGN recall | 36.92% | 32.34% |
+| ATTACK recall | 84.44% | 87.77% |
+
+**Observation:** Feature reduction decreased accuracy by approximately 0.4555 percentage points and Macro-F1 by approximately 1.5092 percentage points. BENIGN recall decreased while ATTACK recall increased. Training time decreased, but batch prediction time increased in this run. The reduced feature set therefore did not improve the overall classification performance of Gaussian Naive Bayes.
+
+### 6.9 Overall interpretation of feature-reduction experiments
+
+All eight full-data algorithms have now been evaluated using both the original 38-feature set and the reduced 30-feature set.
 
 | Algorithm | Original accuracy | Reduced accuracy | Change (percentage points) |
 |---|---:|---:|---:|
+| Logistic Regression | 73.7327% | 73.6987% | -0.0340 |
 | Decision Tree | 83.0687% | 83.0684% | -0.0003 |
 | Random Forest | 83.6780% | 83.8608% | +0.1828 |
+| Linear SVM | 73.6156% | 73.6167% | +0.0011 |
+| Gaussian Naive Bayes | 61.6888% | 61.2333% | -0.4555 |
 | Gradient Boosting | 83.3348% | 83.3348% | 0.0000 |
 | Extra Trees | 75.4774% | 74.6073% | -0.8701 |
 | AdaBoost | 79.6013% | 79.6013% | 0.0000 |
@@ -406,16 +450,16 @@ The five algorithms evaluated with both feature sets show different responses to
 The main observations are:
 
 - The input feature count was reduced from 38 to 30 by removing eight mathematically redundant features.
-- Decision Tree, Gradient Boosting and AdaBoost retained essentially unchanged classification performance.
+- Logistic Regression, Linear SVM, Decision Tree, Gradient Boosting and AdaBoost retained practically unchanged classification performance.
 - Random Forest showed a small improvement in accuracy and Macro-F1.
-- Extra Trees showed a measurable reduction in accuracy and Macro-F1.
-- Training time decreased in all five reduced-feature runs, although these are individual measurements.
-- The reduced Random Forest had slightly more nodes and leaves, whereas the reduced Decision Tree retained the same structure.
-- Extra Trees had fewer nodes and leaves and a smaller serialized model.
+- Gaussian Naive Bayes and Extra Trees showed reductions in accuracy and Macro-F1.
+- Training time decreased in several reduced-feature experiments, but this was not consistent across all algorithms.
+- Batch prediction time also varied between runs and algorithms.
 - Feature reduction alone does not guarantee lower model complexity or FPGA resource utilisation.
 
 These experiments use one fixed random seed and one validation partition. Their results are useful for comparing the current configurations, but do not establish that the observed differences will generalise across different splits or random seeds.
 
+The results do not yet justify selecting a final algorithm. Further model-complexity experiments and FPGA implementation measurements are required.
 
 ---
 
@@ -465,29 +509,13 @@ https://github.com/Asja1245/FPGA_IDS_ML
 
 Latest confirmed pushed commit:
 
-`d96118e` – Add project progress report (latest confirmed pushed commit before the current experiment batch)
+`d8ddc8f` – Add reduced-feature ensemble experiments.
 
-Recent experiment milestones include:
+The Logistic Regression, Linear SVM and Gaussian Naive Bayes reduced-feature experiments have been completed and documented alongside the other reduced-feature experiments.
 
-- Logistic Regression baseline.
-- Decision Tree baseline.
-- Random Forest baseline.
-- Linear SVM baseline.
-- KNN preliminary experiment.
-- Gaussian Naive Bayes baseline.
-- Gradient Boosting baseline.
-- Extra Trees baseline.
-- AdaBoost baseline.
-- Comprehensive baseline metrics.
-- Feature-correlation analysis.
-- Reduced-feature Decision Tree.
-- Reduced-feature Random Forest.
-- Reduced-feature Gradient Boosting.
-- Reduced-feature Extra Trees.
-- Reduced-feature AdaBoost.
+Experiment scripts include:
 
-Important scripts include:
-
+**Baseline scripts**
 - `train_logistic_regression.py`
 - `train_decision_tree.py`
 - `train_random_forest.py`
@@ -497,13 +525,31 @@ Important scripts include:
 - `train_gradient_boosting.py`
 - `train_extra_trees.py`
 - `train_adaboost.py`
+
+**Evaluation and analysis scripts**
 - `evaluate_baseline_metrics.py`
 - `analyze_feature_correlations.py`
+
+**Reduced-feature scripts**
+- `train_logistic_regression_reduced.py`
 - `train_decision_tree_reduced.py`
 - `train_random_forest_reduced.py`
+- `train_linear_svm_reduced.py`
+- `train_naive_bayes_reduced.py`
 - `train_gradient_boosting_reduced.py`
 - `train_extra_trees_reduced.py`
 - `train_adaboost_reduced.py`
+
+Feature-reduction comparison results are recorded in individual CSV files under `results/`, including:
+
+- `results/logistic_regression_feature_reduction.csv`
+- `results/linear_svm_feature_reduction.csv`
+- `results/naive_bayes_feature_reduction.csv`
+- `results/decision_tree_feature_reduction.csv`
+- `results/random_forest_feature_reduction.csv`
+- `results/gradient_boosting_feature_reduction.csv`
+- `results/extra_trees_feature_reduction.csv`
+- `results/adaboost_feature_reduction.csv`.
 
 Generated model artifacts are stored under `models/` and ignored by Git.
 
@@ -522,11 +568,16 @@ Generated model artifacts are stored under `models/` and ignored by Git.
 | Comprehensive baseline metrics | Completed |
 | Feature-correlation analysis | Completed |
 | Verification of exact feature relationships | Completed |
+| Reduced-feature Logistic Regression | Completed |
 | Reduced-feature Decision Tree | Completed |
 | Reduced-feature Random Forest | Completed |
+| Reduced-feature Linear SVM | Completed |
+| Reduced-feature Gaussian Naive Bayes | Completed |
 | Reduced-feature Gradient Boosting | Completed |
-| Reduced-feature Extra Trees and AdaBoost | Completed |
-| Hyperparameter tuning | Pending |
+| Reduced-feature Extra Trees | Completed |
+| Reduced-feature AdaBoost | Completed |
+| Consolidated feature-reduction comparison | Completed |
+| Hyperparameter and model-complexity tuning | Pending |
 | Final held-out test evaluation | Pending |
 | Model selection for FPGA implementation | Pending |
 | FPGA model implementation | Pending |
@@ -541,7 +592,7 @@ Generated model artifacts are stored under `models/` and ignored by Git.
 
 The planned next activities are:
 
-1. Review the baseline and feature-reduction results to identify promising candidate algorithms.
+1. Use the completed baseline and feature-reduction comparisons to identify promising candidate algorithms.
 2. Perform controlled hyperparameter and model-complexity experiments, including tree depth and ensemble size.
 3. Compare detection performance with model structure and implementation requirements.
 4. Investigate hardware-friendly model representations and implementation requirements.
