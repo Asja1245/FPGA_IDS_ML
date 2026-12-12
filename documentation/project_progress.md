@@ -463,21 +463,97 @@ The results do not yet justify selecting a final algorithm. Further model-comple
 
 ---
 
-## 7. Important Evaluation Considerations
+## 7. Decision Tree Model-Complexity Experiment
 
-### 7.1 Validation versus final test performance
+### 7.1 Objective and experimental setup
+
+A controlled experiment was conducted to investigate the relationship between Decision Tree depth, classification performance and model structure.
+
+The experiment used the reduced 30-feature dataset and the same group-aware training and validation partitions used in the previous experiments.
+
+| Parameter | Configuration |
+|---|---|
+| Algorithm | Decision Tree |
+| Criterion | Gini |
+| Maximum depths tested | 3, 5, 8, 10, 12, 15, 16, 17, 18, 19, 20 |
+| Minimum samples split | 2 |
+| Minimum samples leaf | 1 |
+| Random state | 42 |
+| Training records | 1,400,808 |
+| Validation records | 350,203 |
+| Input features | 30 |
+
+Only the maximum tree depth was varied. All other classifier parameters and the data partitions were kept constant.
+
+### 7.2 Experimental results
+
+The following results were obtained on the validation partition.
+
+| Maximum depth | Accuracy | Macro-F1 | Nodes | Leaves | Training time (s) |
+|---:|---:|---:|---:|---:|---:|
+| 3 | 73.8355% | 0.734548 | 15 | 8 | 7.328 |
+| 5 | 77.1572% | 0.764575 | 61 | 31 | 10.081 |
+| 8 | 81.9884% | 0.819788 | 413 | 207 | 15.403 |
+| 10 | 83.0684% | 0.830570 | 1,317 | 659 | 20.653 |
+| 12 | 83.9116% | 0.839006 | 3,653 | 1,827 | 24.694 |
+| 15 | 84.5587% | 0.845529 | 12,643 | 6,322 | 26.056 |
+| 16 | 84.6563% | 0.846504 | 17,879 | 8,940 | 21.549 |
+| 17 | **84.7503%** | **0.847453** | 24,513 | 12,257 | 22.049 |
+| 18 | 84.6755% | 0.846723 | 32,769 | 16,385 | 27.639 |
+| 19 | 84.6600% | 0.846562 | 42,707 | 21,354 | 24.220 |
+| 20 | 84.6141% | 0.846107 | 54,361 | 27,181 | 29.125 |
+
+### 7.3 Observations and interpretation
+
+The main observations are:
+
+- Increasing tree depth from 3 to 17 improved validation accuracy and Macro-F1.
+- The best result among the tested configurations was obtained at maximum depth 17, with 84.7503% accuracy and 0.847453 Macro-F1.
+- Increasing the maximum depth beyond 17 did not improve validation performance. Accuracy and Macro-F1 decreased slightly at depths 18, 19 and 20.
+- Tree structure grew substantially with depth. The depth-17 tree contained 24,513 nodes, whereas the depth-20 tree contained 54,361 nodes.
+- The depth-20 configuration therefore had considerably more nodes without providing better classification performance.
+- Training and batch prediction times varied between runs and should not be interpreted as precise hardware latency measurements.
+
+Maximum depth 17 is the current best-performing Decision Tree configuration in this experiment. It is a candidate for further evaluation, not yet the final selected model.
+
+Node count and leaf count provide software-level measures of tree structure and complexity. They are not direct measurements of FPGA LUT, flip-flop, BRAM or DSP utilisation. Actual hardware resource utilisation must be measured after FPGA implementation.
+
+The experiment used one fixed training/validation partition and random state. The observed best depth may depend on this partition, so final generalisation performance must be checked using the untouched test partition after model selection.
+
+### 7.4 Results and reproducibility
+
+The consolidated results are stored in:
+
+`results/decision_tree_depth_comparison.csv`
+
+The individual experiment outputs are also preserved under `results/`:
+
+- `decision_tree_depth_experiment_initial.csv`
+- `decision_tree_depth_experiment_intermediate.csv`
+- `decision_tree_depth_experiment_extended.csv`
+- `decision_tree_depth_experiment_19.csv`
+
+The experiment script is:
+
+`experiment_decision_tree_depth.py`
+
+---
+
+## 8. Important Evaluation Considerations
+
+### 8.1 Validation versus final test performance
 
 The held-out test partition remains untouched.
 
 All current comparisons are based on validation data. Final performance must be measured using the held-out test set after model selection and tuning are completed.
 
-### 7.2 Prediction-time interpretation
+### 8.2 Prediction-time interpretation
 
 The reported validation prediction times are batch prediction times.
 
 The average prediction time per record is calculated by dividing the batch time by the number of validation records. It is not a measurement of single-packet latency or end-to-end system latency.
 
-### 7.3 Model file size versus FPGA resources
+### 8.3 Model file size versus FPGA resources
 
 The serialized Joblib file size is not equivalent to FPGA memory or resource utilisation.
 
@@ -491,7 +567,7 @@ Actual FPGA implementation must measure:
 - Hardware inference latency.
 - Interface and data-transfer overhead.
 
-### 7.4 Feature reduction and model complexity
+### 8.4 Feature reduction and model complexity
 
 Feature reduction and model-structure reduction are different.
 
@@ -501,7 +577,7 @@ Therefore, the number of input features alone cannot be used to predict FPGA res
 
 ---
 
-## 8. Current Repository and Version Control
+## 9. Current Repository and Version Control
 
 GitHub repository:
 
@@ -509,9 +585,9 @@ https://github.com/Asja1245/FPGA_IDS_ML
 
 Latest confirmed pushed commit:
 
-`d8ddc8f` – Add reduced-feature ensemble experiments.
+`0d0e38c` – Add remaining reduced-feature model experiments.
 
-The Logistic Regression, Linear SVM and Gaussian Naive Bayes reduced-feature experiments have been completed and documented alongside the other reduced-feature experiments.
+The Logistic Regression, Linear SVM and Gaussian Naive Bayes reduced-feature experiments have been completed and documented alongside the other reduced-feature experiments. The Decision Tree depth experiment has also been completed for 11 configurations, with its consolidated results stored in `results/decision_tree_depth_comparison.csv`.
 
 Experiment scripts include:
 
@@ -529,6 +605,7 @@ Experiment scripts include:
 **Evaluation and analysis scripts**
 - `evaluate_baseline_metrics.py`
 - `analyze_feature_correlations.py`
+- `experiment_decision_tree_depth.py`
 
 **Reduced-feature scripts**
 - `train_logistic_regression_reduced.py`
@@ -551,11 +628,15 @@ Feature-reduction comparison results are recorded in individual CSV files under 
 - `results/extra_trees_feature_reduction.csv`
 - `results/adaboost_feature_reduction.csv`.
 
+Decision Tree depth experiment results:
+- `results/decision_tree_depth_comparison.csv` (consolidated results)
+- Individual depth experiment CSV files are also retained under `results/`.
+
 Generated model artifacts are stored under `models/` and ignored by Git.
 
 ---
 
-## 9. Current Project Status
+## 10. Current Project Status
 
 | Activity | Status |
 |---|---|
@@ -577,7 +658,8 @@ Generated model artifacts are stored under `models/` and ignored by Git.
 | Reduced-feature Extra Trees | Completed |
 | Reduced-feature AdaBoost | Completed |
 | Consolidated feature-reduction comparison | Completed |
-| Hyperparameter and model-complexity tuning | Pending |
+| Initial Decision Tree depth and model-complexity experiment (11 configurations) | Completed |
+| Further hyperparameter tuning and ensemble-complexity experiments | Pending |
 | Final held-out test evaluation | Pending |
 | Model selection for FPGA implementation | Pending |
 | FPGA model implementation | Pending |
@@ -588,12 +670,12 @@ Generated model artifacts are stored under `models/` and ignored by Git.
 
 ---
 
-## 10. Next Steps
+## 11. Next Steps
 
 The planned next activities are:
 
-1. Use the completed baseline and feature-reduction comparisons to identify promising candidate algorithms.
-2. Perform controlled hyperparameter and model-complexity experiments, including tree depth and ensemble size.
+1. Use the completed baseline and feature-reduction comparisons to identify promising candidate algorithms. Include the depth-17 Decision Tree as a candidate for further evaluation, based on its best validation result in the completed depth experiment.
+2. Extend controlled hyperparameter and model-complexity experiments to other promising algorithms, including ensemble-size experiments where appropriate.
 3. Compare detection performance with model structure and implementation requirements.
 4. Investigate hardware-friendly model representations and implementation requirements.
 5. Select candidate models based on detection performance and implementation complexity.
