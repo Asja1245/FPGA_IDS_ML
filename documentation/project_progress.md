@@ -537,23 +537,94 @@ The experiment script is:
 
 `experiment_decision_tree_depth.py`
 
+
 ---
 
-## 8. Important Evaluation Considerations
+## 8. Random Forest Ensemble-Size Experiment
 
-### 8.1 Validation versus final test performance
+### 8.1 Objective and experimental setup
+
+A controlled experiment was conducted to investigate how the number of trees in a Random Forest affects intrusion-detection performance and model complexity.
+
+The experiment used the reduced 30-feature CICIoT2023 Number=10 dataset and the same group-aware training and validation partitions used in the previous experiments.
+
+| Parameter | Configuration |
+|---|---|
+| Algorithm | Random Forest |
+| Number of trees tested | 10, 25, 50, 100, 150, 200 |
+| Criterion | Gini |
+| Maximum tree depth | 10 |
+| Maximum features | sqrt |
+| Minimum samples split | 2 |
+| Minimum samples leaf | 1 |
+| Number of parallel jobs | 4 |
+| Random state | 42 |
+| Training records | 1,400,808 |
+| Validation records | 350,203 |
+| Input features | 30 |
+
+Only the number of trees (`n_estimators`) was varied. All other model parameters, data partitions and the random state were kept constant.
+
+### 8.2 Experimental results
+
+The following results were obtained on the validation partition.
+
+| Number of trees | Accuracy | Macro-F1 | Total nodes | Total leaves | Training time (s) |
+|---:|---:|---:|---:|---:|---:|
+| 10 | 83.4636% | 0.834322 | 13,156 | 6,583 | 8.805 |
+| 25 | 83.5875% | 0.835649 | 32,387 | 16,206 | 20.548 |
+| 50 | 83.7226% | 0.837001 | 66,188 | 33,119 | 38.461 |
+| 100 | **83.8608%** | **0.838377** | 131,978 | 66,039 | 79.300 |
+| 150 | 83.7703% | 0.837470 | 195,044 | 97,597 | 113.154 |
+| 200 | 83.7514% | 0.837270 | 260,298 | 130,249 | 153.217 |
+
+### 8.3 Observations and interpretation
+
+The main observations are:
+
+- Validation accuracy and Macro-F1 improved as the number of trees increased from 10 to 100.
+- The best result among the tested configurations was obtained with 100 trees, achieving 83.8608% accuracy and 0.838377 Macro-F1.
+- Increasing the forest size to 150 or 200 trees did not improve validation performance. Both configurations performed slightly below the 100-tree model.
+- The total number of nodes increased from 131,978 for 100 trees to 260,298 for 200 trees, while accuracy decreased from 83.8608% to 83.7514%.
+- Training time also increased from 79.300 seconds to 153.217 seconds when moving from 100 to 200 trees.
+- The 50-tree model achieved 83.7226% accuracy with 66,188 nodes, approximately half the node count of the 100-tree model. It therefore remains a useful lower-complexity candidate.
+- Batch prediction times increased with forest size in this experiment. These measurements cover the complete validation batch and are not single-packet or end-to-end hardware latency measurements.
+
+The results indicate diminishing returns beyond 100 trees for the tested configurations. The 100-tree model provides the highest validation performance, while the 50-tree model offers a possible performance-versus-complexity trade-off.
+
+The 50-tree and 100-tree configurations should remain candidates for further evaluation. This experiment alone does not establish the final Random Forest configuration or the final algorithm.
+
+Total node and leaf counts are software-level measures of ensemble structure. They are not direct measurements of FPGA LUT, flip-flop, BRAM or DSP utilisation. Actual hardware resource utilisation must be measured after implementation.
+
+The experiment used one fixed random state and one training/validation partition. The results should therefore be treated as comparative evidence for these configurations, with final generalisation assessed using the untouched test partition after model selection.
+
+### 8.4 Results and reproducibility
+
+The results are stored in:
+
+`results/random_forest_size_comparison.csv`
+
+The experiment script is:
+
+`experiment_random_forest_size.py`
+
+---
+
+## 9. Important Evaluation Considerations
+
+### 9.1 Validation versus final test performance
 
 The held-out test partition remains untouched.
 
 All current comparisons are based on validation data. Final performance must be measured using the held-out test set after model selection and tuning are completed.
 
-### 8.2 Prediction-time interpretation
+### 9.2 Prediction-time interpretation
 
 The reported validation prediction times are batch prediction times.
 
 The average prediction time per record is calculated by dividing the batch time by the number of validation records. It is not a measurement of single-packet latency or end-to-end system latency.
 
-### 8.3 Model file size versus FPGA resources
+### 9.3 Model file size versus FPGA resources
 
 The serialized Joblib file size is not equivalent to FPGA memory or resource utilisation.
 
@@ -567,7 +638,7 @@ Actual FPGA implementation must measure:
 - Hardware inference latency.
 - Interface and data-transfer overhead.
 
-### 8.4 Feature reduction and model complexity
+### 9.4 Feature reduction and model complexity
 
 Feature reduction and model-structure reduction are different.
 
@@ -577,7 +648,7 @@ Therefore, the number of input features alone cannot be used to predict FPGA res
 
 ---
 
-## 9. Current Repository and Version Control
+## 10. Current Repository and Version Control
 
 GitHub repository:
 
@@ -585,9 +656,9 @@ https://github.com/Asja1245/FPGA_IDS_ML
 
 Latest confirmed pushed commit:
 
-`0d0e38c` – Add remaining reduced-feature model experiments.
+`e1f441d` – Add Decision Tree depth complexity experiment.
 
-The Logistic Regression, Linear SVM and Gaussian Naive Bayes reduced-feature experiments have been completed and documented alongside the other reduced-feature experiments. The Decision Tree depth experiment has also been completed for 11 configurations, with its consolidated results stored in `results/decision_tree_depth_comparison.csv`.
+The Logistic Regression, Linear SVM and Gaussian Naive Bayes reduced-feature experiments have been completed and documented alongside the other reduced-feature experiments. The Decision Tree depth experiment has been completed for 11 configurations, with consolidated results in `results/decision_tree_depth_comparison.csv`. The Random Forest ensemble-size experiment has also been completed for six configurations, with results in `results/random_forest_size_comparison.csv`.
 
 Experiment scripts include:
 
@@ -606,6 +677,7 @@ Experiment scripts include:
 - `evaluate_baseline_metrics.py`
 - `analyze_feature_correlations.py`
 - `experiment_decision_tree_depth.py`
+- `experiment_random_forest_size.py`
 
 **Reduced-feature scripts**
 - `train_logistic_regression_reduced.py`
@@ -631,12 +703,13 @@ Feature-reduction comparison results are recorded in individual CSV files under 
 Decision Tree depth experiment results:
 - `results/decision_tree_depth_comparison.csv` (consolidated results)
 - Individual depth experiment CSV files are also retained under `results/`.
+- `results/random_forest_size_comparison.csv` (Random Forest ensemble-size results).
 
 Generated model artifacts are stored under `models/` and ignored by Git.
 
 ---
 
-## 10. Current Project Status
+## 11. Current Project Status
 
 | Activity | Status |
 |---|---|
@@ -658,8 +731,9 @@ Generated model artifacts are stored under `models/` and ignored by Git.
 | Reduced-feature Extra Trees | Completed |
 | Reduced-feature AdaBoost | Completed |
 | Consolidated feature-reduction comparison | Completed |
-| Initial Decision Tree depth and model-complexity experiment (11 configurations) | Completed |
-| Further hyperparameter tuning and ensemble-complexity experiments | Pending |
+| Decision Tree depth and model-complexity experiment (11 configurations) | Completed |
+| Random Forest ensemble-size experiment (6 configurations) | Completed |
+| Further hyperparameter tuning of other candidate algorithms | Pending |
 | Final held-out test evaluation | Pending |
 | Model selection for FPGA implementation | Pending |
 | FPGA model implementation | Pending |
@@ -670,12 +744,12 @@ Generated model artifacts are stored under `models/` and ignored by Git.
 
 ---
 
-## 11. Next Steps
+## 12. Next Steps
 
 The planned next activities are:
 
 1. Use the completed baseline and feature-reduction comparisons to identify promising candidate algorithms. Include the depth-17 Decision Tree as a candidate for further evaluation, based on its best validation result in the completed depth experiment.
-2. Extend controlled hyperparameter and model-complexity experiments to other promising algorithms, including ensemble-size experiments where appropriate.
+2. Extend controlled hyperparameter and model-complexity experiments to other promising algorithms. Retain the depth-17 Decision Tree and the 50-tree and 100-tree Random Forest configurations as candidates for further evaluation.
 3. Compare detection performance with model structure and implementation requirements.
 4. Investigate hardware-friendly model representations and implementation requirements.
 5. Select candidate models based on detection performance and implementation complexity.
