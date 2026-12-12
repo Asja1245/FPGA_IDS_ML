@@ -1,0 +1,3 @@
+Model,Feature_Set,Number_of_Features,Accuracy,Macro_F1,Training_Time_s,Prediction_Time_s,Number_of_Estimators,Model_Size_KB
+AdaBoost,Original,38,0.7960125984,0.7960014748,655.262,3.010,100,116.54
+AdaBoost,Reduced,30,0.7960125984,0.7960014748,569.343,3.495,100,116.46

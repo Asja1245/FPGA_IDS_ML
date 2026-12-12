@@ -1,0 +1,3 @@
+Model,Feature_Set,Number_of_Features,Accuracy,Macro_F1,Training_Time_s,Prediction_Time_s,Number_of_Trees,Max_Depth,Total_Nodes,Total_Leaves,Model_Size_KB
+Extra Trees,Original,38,0.7547736598,0.7547718017,44.507,0.621,100,10,91822,45961,7214.71
+Extra Trees,Reduced,30,0.7460729920,0.7460713703,39.803,0.565,100,10,84444,42272,6638.23

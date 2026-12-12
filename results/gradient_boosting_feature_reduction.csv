@@ -1,0 +1,3 @@
+Model,Feature_Set,Number_of_Features,Accuracy,Macro_F1,Training_Time_s,Prediction_Time_s,Number_of_Estimators,Model_Size_KB
+Gradient Boosting,Original,38,0.8333480867,0.8331978244,514.236,0.587,100,140.51
+Gradient Boosting,Reduced,30,0.8333480867,0.8331978244,445.141,0.793,100,140.43

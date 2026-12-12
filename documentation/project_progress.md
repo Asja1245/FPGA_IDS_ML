@@ -322,16 +322,100 @@ Configuration:
 
 Feature reduction does not necessarily reduce tree-ensemble structural complexity. The change in available candidate features can also alter the trees selected during training.
 
-### 6.3 Interpretation of feature-reduction experiments
+### 6.3 Gradient Boosting
 
-The current experiments suggest:
+Configuration retained from the original baseline:
 
-- The eight identified redundant features can be removed without materially affecting Decision Tree performance.
-- Random Forest performance improved slightly with the reduced feature set.
-- Reducing the number of input features does not guarantee fewer tree nodes or leaves.
-- Feature reduction may simplify the input and feature-processing stages of a hardware implementation, but actual FPGA resource savings have not yet been measured.
+- Number of estimators: 100.
+- Learning rate: 0.1.
+- Maximum tree depth: 3.
+- Minimum samples split: 2.
+- Minimum samples leaf: 1.
+- Random state: 42.
 
-The results are based on one fixed random seed and one validation partition. Further experiments may be needed to assess stability.
+| Metric | Original (38 features) | Reduced (30 features) |
+|---|---:|---:|
+| Accuracy | 83.3348% | 83.3348% |
+| Macro-F1 | 83.3198% | 83.3198% |
+| Training time | 514.236 s | 445.141 s |
+| Validation prediction time | 0.587 s | 0.793 s |
+| Number of estimators | 100 | 100 |
+| Model file size | 140.51 KB | 140.43 KB |
+
+**Observation:** Classification performance remained unchanged at the reported precision. Training time decreased by approximately 13.4%. The serialized model size changed negligibly. Batch prediction time was higher in the reduced-feature run; this single measurement is not sufficient to establish a consistent performance difference.
+
+### 6.4 Extra Trees
+
+Configuration retained from the original baseline:
+
+- Number of trees: 100.
+- Criterion: Gini.
+- Maximum depth: 10.
+- Minimum samples split: 2.
+- Minimum samples leaf: 1.
+- Maximum features: square root.
+- Parallel jobs: 4.
+- Random state: 42.
+
+| Metric | Original (38 features) | Reduced (30 features) |
+|---|---:|---:|
+| Accuracy | 75.4774% | 74.6073% |
+| Macro-F1 | 75.4772% | 74.6071% |
+| Training time | 44.507 s | 39.803 s |
+| Validation prediction time | 0.621 s | 0.565 s |
+| Number of trees | 100 | 100 |
+| Total nodes | 91,822 | 84,444 |
+| Total leaves | 45,961 | 42,272 |
+| Model file size | 7,214.71 KB | 6,638.23 KB |
+
+**Observation:** Extra Trees showed a decrease of approximately 0.87 percentage points in accuracy and Macro-F1. Training time, node count, leaf count and serialized model size also decreased. This illustrates a trade-off between classification performance and model structure for this algorithm.
+
+### 6.5 AdaBoost
+
+Configuration retained from the original baseline:
+
+- Base estimator: Decision Tree.
+- Maximum base-tree depth: 3.
+- Number of estimators: 100.
+- Learning rate: 0.1.
+- Random state: 42.
+
+| Metric | Original (38 features) | Reduced (30 features) |
+|---|---:|---:|
+| Accuracy | 79.6013% | 79.6013% |
+| Macro-F1 | 79.6001% | 79.6001% |
+| Training time | 655.262 s | 569.343 s |
+| Validation prediction time | 3.010 s | 3.495 s |
+| Number of estimators | 100 | 100 |
+| Model file size | 116.54 KB | 116.46 KB |
+
+**Observation:** Classification performance remained unchanged at the reported precision. Training time decreased by approximately 13.1%, while serialized model size changed only marginally. The reduced-feature run had a higher batch prediction time; repeated measurements would be required to determine whether this difference is consistent.
+
+### 6.6 Overall interpretation of feature-reduction experiments
+
+The five algorithms evaluated with both feature sets show different responses to feature reduction:
+
+| Algorithm | Original accuracy | Reduced accuracy | Change (percentage points) |
+|---|---:|---:|---:|
+| Decision Tree | 83.0687% | 83.0684% | -0.0003 |
+| Random Forest | 83.6780% | 83.8608% | +0.1828 |
+| Gradient Boosting | 83.3348% | 83.3348% | 0.0000 |
+| Extra Trees | 75.4774% | 74.6073% | -0.8701 |
+| AdaBoost | 79.6013% | 79.6013% | 0.0000 |
+
+The main observations are:
+
+- The input feature count was reduced from 38 to 30 by removing eight mathematically redundant features.
+- Decision Tree, Gradient Boosting and AdaBoost retained essentially unchanged classification performance.
+- Random Forest showed a small improvement in accuracy and Macro-F1.
+- Extra Trees showed a measurable reduction in accuracy and Macro-F1.
+- Training time decreased in all five reduced-feature runs, although these are individual measurements.
+- The reduced Random Forest had slightly more nodes and leaves, whereas the reduced Decision Tree retained the same structure.
+- Extra Trees had fewer nodes and leaves and a smaller serialized model.
+- Feature reduction alone does not guarantee lower model complexity or FPGA resource utilisation.
+
+These experiments use one fixed random seed and one validation partition. Their results are useful for comparing the current configurations, but do not establish that the observed differences will generalise across different splits or random seeds.
+
 
 ---
 
@@ -381,7 +465,7 @@ https://github.com/Asja1245/FPGA_IDS_ML
 
 Latest confirmed pushed commit:
 
-`0848941` – Add reduced-feature Decision Tree and Random Forest experiments
+`d96118e` – Add project progress report (latest confirmed pushed commit before the current experiment batch)
 
 Recent experiment milestones include:
 
@@ -398,6 +482,9 @@ Recent experiment milestones include:
 - Feature-correlation analysis.
 - Reduced-feature Decision Tree.
 - Reduced-feature Random Forest.
+- Reduced-feature Gradient Boosting.
+- Reduced-feature Extra Trees.
+- Reduced-feature AdaBoost.
 
 Important scripts include:
 
@@ -414,6 +501,9 @@ Important scripts include:
 - `analyze_feature_correlations.py`
 - `train_decision_tree_reduced.py`
 - `train_random_forest_reduced.py`
+- `train_gradient_boosting_reduced.py`
+- `train_extra_trees_reduced.py`
+- `train_adaboost_reduced.py`
 
 Generated model artifacts are stored under `models/` and ignored by Git.
 
@@ -434,8 +524,8 @@ Generated model artifacts are stored under `models/` and ignored by Git.
 | Verification of exact feature relationships | Completed |
 | Reduced-feature Decision Tree | Completed |
 | Reduced-feature Random Forest | Completed |
-| Reduced-feature Gradient Boosting | Pending |
-| Reduced-feature evaluation of other selected models | Pending |
+| Reduced-feature Gradient Boosting | Completed |
+| Reduced-feature Extra Trees and AdaBoost | Completed |
 | Hyperparameter tuning | Pending |
 | Final held-out test evaluation | Pending |
 | Model selection for FPGA implementation | Pending |
@@ -451,16 +541,15 @@ Generated model artifacts are stored under `models/` and ignored by Git.
 
 The planned next activities are:
 
-1. Apply the same 30-feature set to Gradient Boosting, keeping its original hyperparameters unchanged.
-2. Compare original and reduced-feature results for additional algorithms where useful.
-3. Review the baseline and feature-reduction results to identify promising candidates.
-4. Perform controlled hyperparameter tuning on selected algorithms.
-5. Investigate hardware-friendly model representations and implementation requirements.
-6. Select suitable candidate models based on detection performance and implementation complexity.
-7. Evaluate selected models using the untouched held-out test partition.
-8. Begin FPGA implementation and measure actual LUT, FF, BRAM and DSP utilisation.
-9. Develop the Ethernet packet reception and feature-extraction pipeline.
-10. Integrate classification and UART output for the live demonstration.
-11. Measure hardware inference latency and end-to-end processing performance.
+1. Review the baseline and feature-reduction results to identify promising candidate algorithms.
+2. Perform controlled hyperparameter and model-complexity experiments, including tree depth and ensemble size.
+3. Compare detection performance with model structure and implementation requirements.
+4. Investigate hardware-friendly model representations and implementation requirements.
+5. Select candidate models based on detection performance and implementation complexity.
+6. Evaluate selected models using the untouched held-out test partition.
+7. Begin FPGA implementation and measure actual LUT, FF, BRAM and DSP utilisation.
+8. Develop the Ethernet packet reception and feature-extraction pipeline.
+9. Integrate classification and UART output for the live demonstration.
+10. Measure hardware inference latency and end-to-end processing performance.
 
 The final algorithm will be selected based on experimental evidence, including detection performance and FPGA implementation requirements, rather than baseline accuracy alone.
