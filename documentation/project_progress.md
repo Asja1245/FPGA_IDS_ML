@@ -679,6 +679,11 @@ The experiment scripts are:
 - `experiment_random_forest_depth_extension.py`
 - `experiment_random_forest_depth_19.py`
 - `experiment_random_forest_depth_21.py`
+- `experiment_logistic_regression_C.py`
+- `experiment_linear_svm_C.py`
+- `experiment_decision_tree_leaf.py`
+- `experiment_decision_tree_split.py`
+- `experiment_random_forest_max_features.py`
 
 The individual output CSV files are also retained under `results/`.
 
@@ -730,7 +735,7 @@ https://github.com/Asja1245/FPGA_IDS_ML
 
 Latest confirmed pushed commit:
 
-`ba5c1fa` – Add Random Forest ensemble-size experiment.
+`c572758` – Add hyperparameter optimization experiments.
 
 The Logistic Regression, Linear SVM and Gaussian Naive Bayes reduced-feature experiments have been completed and documented alongside the other reduced-feature experiments. The Decision Tree depth experiment has been completed for 11 configurations, with consolidated results in `results/decision_tree_depth_comparison.csv`. The Random Forest ensemble-size experiment has been completed for six configurations, with results in `results/random_forest_size_comparison.csv`. The Random Forest maximum-depth experiment has also been completed for eight configurations, with consolidated results in `results/random_forest_depth_comparison.csv`.
 
@@ -783,6 +788,11 @@ Decision Tree depth experiment results:
 - Individual depth experiment CSV files are also retained under `results/`.
 - `results/random_forest_size_comparison.csv` (Random Forest ensemble-size results).
 - `results/random_forest_depth_comparison.csv` (Random Forest maximum-depth results).
+- `results/logistic_regression_C_comparison.csv`
+- `results/linear_svm_C_comparison.csv`
+- `results/decision_tree_leaf_comparison.csv`
+- `results/decision_tree_split_comparison.csv`
+- `results/random_forest_max_features_comparison.csv`
 
 Generated model artifacts are stored under `models/` and ignored by Git.
 
@@ -813,7 +823,12 @@ Generated model artifacts are stored under `models/` and ignored by Git.
 | Decision Tree depth and model-complexity experiment (11 configurations) | Completed |
 | Random Forest ensemble-size experiment (6 configurations) | Completed |
 | Random Forest maximum-depth experiment (8 configurations) | Completed |
-| Further hyperparameter tuning of other candidate algorithms | Pending |
+| Logistic Regression C-parameter experiment (5 configurations) | Completed |
+| Linear SVM C-parameter experiment (5 configurations) | Completed |
+| Decision Tree minimum-leaf-size experiment (6 configurations) | Completed |
+| Decision Tree minimum-split-size experiment (6 configurations) | Completed |
+| Random Forest max_features experiment (4 configurations) | Completed |
+| Hyperparameter tuning of remaining candidate algorithms | Pending |
 | Final held-out test evaluation | Pending |
 | Model selection for FPGA implementation | Pending |
 | FPGA model implementation | Pending |
@@ -829,8 +844,8 @@ Generated model artifacts are stored under `models/` and ignored by Git.
 The planned next activities are:
 
 1. Use the completed baseline, feature-reduction and model-complexity comparisons to identify promising candidate algorithms.
-2. Retain the depth-17 Decision Tree as a candidate based on its best validation result in the Decision Tree depth experiment.
-3. Retain the 50-tree and 100-tree Random Forest configurations from the ensemble-size experiment, and the 100-tree Random Forest with maximum depth 21 from the maximum-depth experiment, as candidates for further evaluation.
+2. Retain the Decision Tree with max_depth=17, min_samples_leaf=20 and min_samples_split=100 as a candidate. It achieved 84.8491% validation accuracy and 0.848426 Macro-F1 with 9,215 nodes.
+3. Retain the 50-tree and 100-tree Random Forest configurations from the ensemble-size experiment, and the 100-tree, maximum-depth-21 Random Forest with max_features=0.5 as a candidate. The latter achieved 86.3756% validation accuracy and 0.863676 Macro-F1 in the max_features experiment.
 4. Compare detection performance with model structure and hardware implementation requirements.
 5. Investigate hardware-friendly model representations and implementation requirements.
 6. Select candidate models based on detection performance and implementation complexity.
@@ -841,3 +856,164 @@ The planned next activities are:
 11. Measure hardware inference latency and end-to-end processing performance.
 
 The final algorithm and configuration will be selected based on experimental evidence, including detection performance and FPGA implementation requirements, rather than validation accuracy alone.
+
+
+---
+
+## 13. Additional Hyperparameter Optimization Experiments
+
+Following the initial baseline, feature-reduction and model-complexity experiments, additional hyperparameter experiments were conducted for Logistic Regression, Linear SVM, Decision Tree and Random Forest.
+
+The experiments used the existing 30-feature dataset and the same group-aware model-training and validation partition. The held-out test partition remained untouched.
+
+The purpose was to examine how hyperparameter choices affect detection performance, model structure and computational cost. These experiments do not establish actual FPGA resource utilisation.
+
+### 13.1 Logistic Regression: Regularization Parameter C
+
+The regularization parameter `C` was varied across five values while retaining the StandardScaler and LogisticRegression configuration.
+
+Tested values:
+
+`C = [0.01, 0.1, 1, 10, 100]`
+
+| C | Accuracy | Macro-F1 | Training time (s) | Prediction time (s) |
+|---:|---:|---:|---:|---:|
+| 0.01 | **73.7358%** | **0.736520** | 4.310 | 0.109 |
+| 0.1 | 73.7007% | 0.736155 | 3.873 | 0.110 |
+| 1 | 73.6987% | 0.736134 | 3.495 | 0.088 |
+| 10 | 73.6987% | 0.736134 | 3.799 | 0.088 |
+| 100 | 73.6987% | 0.736134 | 3.316 | 0.106 |
+
+#### Observations
+
+- `C=0.01` produced the best validation result among the tested configurations.
+- The improvement over `C=1` was small: approximately 0.0371 percentage points in accuracy.
+- All configurations converged in 21 iterations.
+- The tested C values had little influence on the validation performance.
+
+The value `C=0.01` is retained as the best tested Logistic Regression candidate, but the improvement is not substantial.
+
+Results: `results/logistic_regression_C_comparison.csv`
+
+### 13.2 Linear SVM: Regularization Parameter C
+
+The regularization parameter `C` was varied across five values using StandardScaler and LinearSVC.
+
+Tested values:
+
+`C = [0.01, 0.1, 1, 10, 100]`
+
+| C | Accuracy | Macro-F1 | ATTACK precision | ATTACK recall | Training time (s) |
+|---:|---:|---:|---:|---:|---:|
+| 0.01 | **73.6184%** | **0.735267** | 0.739352 | 0.762720 | 18.220 |
+| 0.1 | 73.6156% | 0.735237 | 0.739310 | 0.762726 | 16.594 |
+| 1 | 73.6167% | 0.735248 | 0.739318 | 0.762742 | 16.759 |
+| 10 | 73.6164% | 0.735245 | 0.739314 | 0.762742 | 17.298 |
+| 100 | 73.6164% | 0.735245 | 0.739314 | 0.762742 | Not separately recorded here |
+
+#### Observations
+
+- `C=0.01` produced the highest displayed accuracy and Macro-F1, but the differences between configurations were negligible.
+- All configurations converged in six iterations.
+- The C-parameter sweep did not produce a meaningful performance improvement.
+
+The value `C=0.01` is retained as the best tested configuration, not as a final model selection.
+
+Results: `results/linear_svm_C_comparison.csv`
+
+### 13.3 Decision Tree: Minimum Samples per Leaf
+
+The minimum number of samples required at a leaf node was varied while holding maximum depth at 17 and the other baseline parameters fixed.
+
+Tested values:
+
+`min_samples_leaf = [1, 2, 5, 10, 20, 50]`
+
+| Minimum leaf samples | Accuracy | Macro-F1 | Nodes | Leaves |
+|---:|---:|---:|---:|---:|
+| 1 | 84.7503% | 0.847453 | 24,513 | 12,257 |
+| 2 | 84.7357% | 0.847313 | 23,763 | 11,882 |
+| 5 | 84.7563% | 0.847512 | 20,461 | 10,231 |
+| 10 | 84.8060% | 0.848009 | 16,893 | 8,447 |
+| 20 | **84.8291%** | **0.848234** | 13,379 | 6,690 |
+| 50 | 84.8034% | 0.847964 | 8,949 | 4,475 |
+
+#### Observations
+
+- `min_samples_leaf=20` produced the best validation accuracy and Macro-F1 in this experiment.
+- Compared with a minimum leaf size of 1, it reduced the number of nodes by approximately 45.4% while slightly improving detection performance.
+- A minimum leaf size of 50 produced a smaller tree, but with a small reduction in Macro-F1 relative to the best configuration.
+
+Results: `results/decision_tree_leaf_comparison.csv`
+
+### 13.4 Decision Tree: Minimum Samples Required to Split
+
+The minimum number of samples required to split an internal node was varied while holding maximum depth at 17 and minimum leaf size at 20.
+
+Tested values:
+
+`min_samples_split = [2, 5, 10, 20, 50, 100]`
+
+| Minimum split samples | Accuracy | Macro-F1 | Nodes | Leaves |
+|---:|---:|---:|---:|---:|
+| 2 | 84.8291% | 0.848234 | 13,379 | 6,690 |
+| 5 | 84.8291% | 0.848234 | 13,379 | 6,690 |
+| 10 | 84.8291% | 0.848234 | 13,379 | 6,690 |
+| 20 | 84.8291% | 0.848234 | 13,379 | 6,690 |
+| 50 | 84.8431% | 0.848371 | 12,261 | 6,131 |
+| 100 | **84.8491%** | **0.848426** | **9,215** | **4,608** |
+
+#### Observations
+
+- Split values from 2 through 20 produced identical results for this configuration.
+- `min_samples_split=100` produced the best validation accuracy and Macro-F1.
+- Compared with `min_samples_split=2`, the resulting tree had approximately 31.1% fewer nodes and slightly better validation performance.
+- The current best tested Decision Tree candidate therefore uses `max_depth=17`, `min_samples_leaf=20` and `min_samples_split=100`.
+
+Results: `results/decision_tree_split_comparison.csv`
+
+### 13.5 Random Forest: Maximum Features Considered at Each Split
+
+The `max_features` parameter was varied while keeping the number of trees at 100, maximum depth at 21 and the other Random Forest parameters fixed.
+
+Tested values:
+
+`max_features = [sqrt, log2, 0.25, 0.5]`
+
+| max_features | Accuracy | Macro-F1 | ATTACK precision | ATTACK recall | Nodes | Training time (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| sqrt | 86.0906% | 0.860817 | 0.879022 | 0.850132 | 6,654,984 | 120.208 |
+| log2 | 85.9767% | 0.859679 | 0.878031 | 0.848861 | 6,442,488 | 107.606 |
+| 0.25 | 86.2191% | 0.862106 | 0.880560 | 0.851030 | 6,554,326 | 148.770 |
+| 0.5 | **86.3756%** | **0.863676** | **0.882642** | **0.851863** | **6,378,064** | 282.155 |
+
+#### Observations
+
+- `max_features=0.5` produced the best validation accuracy and Macro-F1 among the tested configurations.
+- Compared with `sqrt`, accuracy improved by approximately 0.2849 percentage points.
+- The `0.5` configuration also had the lowest total node count among the four configurations.
+- Its training time was substantially higher, increasing from approximately 120.2 seconds to 282.2 seconds.
+- The result illustrates that a configuration with better detection performance and fewer nodes can still have a higher training cost.
+
+The 100-tree Random Forest with maximum depth 21 and `max_features=0.5` is retained as a candidate for further evaluation. This configuration has not yet been evaluated on the untouched test partition or implemented on FPGA.
+
+Results: `results/random_forest_max_features_comparison.csv`
+
+### 13.6 Overall Interpretation
+
+The additional experiments show that hyperparameter tuning should consider multiple aspects together:
+
+- Detection performance, including accuracy and Macro-F1.
+- Model structure, including nodes and leaves for tree-based models.
+- Computational cost, including training and batch prediction time.
+- Suitability for eventual hardware implementation.
+
+The Decision Tree experiments demonstrate that increasing minimum leaf and split requirements can reduce tree size without necessarily reducing detection performance.
+
+The Random Forest `max_features` experiment shows that changing the number of candidate features considered at each split can influence both detection performance and ensemble structure.
+
+For Logistic Regression and Linear SVM, changing C produced only small differences in validation performance. Their hardware complexity should be examined through their coefficient representations, feature count and numerical precision rather than treating C itself as a direct measure of hardware size.
+
+Node and leaf counts remain software-level complexity indicators. Actual FPGA resource utilisation must be established through synthesis and implementation.
+
+These experiments use one validation partition and one fixed random state. Their best configurations are candidates for further evaluation, not final model selections.
