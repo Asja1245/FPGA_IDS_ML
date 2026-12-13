@@ -679,6 +679,7 @@ The experiment scripts are:
 - `experiment_random_forest_depth_extension.py`
 - `experiment_random_forest_depth_19.py`
 - `experiment_random_forest_depth_21.py`
+- `experiment_random_forest_leaf.py`
 - `experiment_logistic_regression_C.py`
 - `experiment_linear_svm_C.py`
 - `experiment_decision_tree_leaf.py`
@@ -733,9 +734,9 @@ GitHub repository:
 
 https://github.com/Asja1245/FPGA_IDS_ML
 
-Latest confirmed pushed commit:
+Previous progress-report update commit:
 
-`c572758` – Add hyperparameter optimization experiments.
+`1e2393f` – Update project progress with hyperparameter results.
 
 The Logistic Regression, Linear SVM and Gaussian Naive Bayes reduced-feature experiments have been completed and documented alongside the other reduced-feature experiments. The Decision Tree depth experiment has been completed for 11 configurations, with consolidated results in `results/decision_tree_depth_comparison.csv`. The Random Forest ensemble-size experiment has been completed for six configurations, with results in `results/random_forest_size_comparison.csv`. The Random Forest maximum-depth experiment has also been completed for eight configurations, with consolidated results in `results/random_forest_depth_comparison.csv`.
 
@@ -793,6 +794,7 @@ Decision Tree depth experiment results:
 - `results/decision_tree_leaf_comparison.csv`
 - `results/decision_tree_split_comparison.csv`
 - `results/random_forest_max_features_comparison.csv`
+- `results/random_forest_leaf_comparison.csv`
 
 Generated model artifacts are stored under `models/` and ignored by Git.
 
@@ -828,6 +830,7 @@ Generated model artifacts are stored under `models/` and ignored by Git.
 | Decision Tree minimum-leaf-size experiment (6 configurations) | Completed |
 | Decision Tree minimum-split-size experiment (6 configurations) | Completed |
 | Random Forest max_features experiment (4 configurations) | Completed |
+| Random Forest minimum-leaf-size experiment (4 configurations) | Completed |
 | Hyperparameter tuning of remaining candidate algorithms | Pending |
 | Final held-out test evaluation | Pending |
 | Model selection for FPGA implementation | Pending |
@@ -845,7 +848,7 @@ The planned next activities are:
 
 1. Use the completed baseline, feature-reduction and model-complexity comparisons to identify promising candidate algorithms.
 2. Retain the Decision Tree with max_depth=17, min_samples_leaf=20 and min_samples_split=100 as a candidate. It achieved 84.8491% validation accuracy and 0.848426 Macro-F1 with 9,215 nodes.
-3. Retain the 50-tree and 100-tree Random Forest configurations from the ensemble-size experiment, and the 100-tree, maximum-depth-21 Random Forest with max_features=0.5 as a candidate. The latter achieved 86.3756% validation accuracy and 0.863676 Macro-F1 in the max_features experiment.
+3. Retain the 50-tree and 100-tree Random Forest configurations from the ensemble-size experiment. The 100-tree, maximum-depth-21 Random Forest with max_features=0.5 and min_samples_leaf=2 achieved 86.3899% validation accuracy and 0.863817 Macro-F1. The min_samples_leaf=5 configuration provides a possible complexity trade-off, with 4,561,632 nodes and 86.3542% accuracy. These remain candidates for further evaluation.
 4. Compare detection performance with model structure and hardware implementation requirements.
 5. Investigate hardware-friendly model representations and implementation requirements.
 6. Select candidate models based on detection performance and implementation complexity.
@@ -999,7 +1002,57 @@ The 100-tree Random Forest with maximum depth 21 and `max_features=0.5` is retai
 
 Results: `results/random_forest_max_features_comparison.csv`
 
-### 13.6 Overall Interpretation
+
+
+### 13.6 Random Forest: Minimum Samples per Leaf
+
+This experiment investigated the effect of increasing the minimum number
+of training samples required at each leaf node of a Random Forest tree.
+
+The experiment used the same 30-feature dataset and group-aware
+model-training and validation partition.
+
+The following parameters were held fixed:
+
+- Number of trees: 100
+- Maximum depth: 21
+- Criterion: Gini
+- Minimum samples required to split: 2
+- Maximum features: 0.5
+- Random state: 42
+- Parallel jobs: 4
+
+The parameter varied was:
+
+`min_samples_leaf = [2, 5, 10, 20]`
+
+The previously tested configuration with `min_samples_leaf=1` is included
+as a reference for comparison.
+
+| Minimum leaf samples | Accuracy | Macro-F1 | ATTACK precision | ATTACK recall | Total nodes | Training time (s) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 (reference) | 86.3756% | 0.863676 | 0.882642 | 0.851863 | 6,378,064 | 282.155 |
+| 2 | **86.3899%** | **0.863817** | 0.882576 | 0.852263 | 5,858,262 | 298.701 |
+| 5 | 86.3542% | 0.863455 | 0.881677 | 0.852608 | 4,561,632 | 302.800 |
+| 10 | 86.2934% | 0.862841 | 0.880529 | 0.852718 | 3,371,064 | 286.120 |
+| 20 | 86.1754% | 0.861657 | 0.878912 | 0.852159 | 2,280,936 | 274.237 |
+
+#### Observations
+
+- `min_samples_leaf=2` produced the highest validation accuracy and Macro-F1 among the tested configurations.
+- Compared with the reference configuration (`min_samples_leaf=1`), it reduced total nodes by approximately 8.15% while slightly improving validation accuracy.
+- `min_samples_leaf=5` reduced total nodes by approximately 28.48%, with an accuracy decrease of only 0.0214 percentage points relative to the reference.
+- `min_samples_leaf=10` reduced total nodes by approximately 47.15%, with an accuracy decrease of approximately 0.0822 percentage points.
+- `min_samples_leaf=20` reduced total nodes by approximately 64.23%, but its accuracy decreased by approximately 0.2002 percentage points.
+- The results illustrate a trade-off between detection performance and tree structure. The minimum leaf size of 5 is a possible compromise, while the minimum leaf size of 2 provides the best validation metrics in this experiment.
+
+The results suggest that increasing the minimum leaf size can substantially reduce the number of nodes in the ensemble. However, node count is only a software-level complexity indicator and does not directly establish FPGA resource utilisation.
+
+The measured prediction times represent batch prediction over the complete validation partition, not individual-packet or end-to-end hardware latency.
+
+Results: `results/random_forest_leaf_comparison.csv`
+
+### 13.7 Overall Interpretation
 
 The additional experiments show that hyperparameter tuning should consider multiple aspects together:
 
