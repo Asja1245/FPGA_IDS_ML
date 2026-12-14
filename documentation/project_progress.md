@@ -740,7 +740,7 @@ Previous progress-report update commit:
 
 `1e2393f` – Update project progress with hyperparameter results.
 
-The Logistic Regression, Linear SVM and Gaussian Naive Bayes reduced-feature experiments have been completed and documented alongside the other reduced-feature experiments. The Decision Tree depth experiment has been completed for 11 configurations, with consolidated results in `results/decision_tree_depth_comparison.csv`. The Random Forest ensemble-size experiment has been completed for six configurations, with results in `results/random_forest_size_comparison.csv`. The Random Forest maximum-depth experiment has also been completed for eight configurations, with consolidated results in `results/random_forest_depth_comparison.csv`.
+The Logistic Regression, Linear SVM and Gaussian Naive Bayes reduced-feature experiments have been completed and documented alongside the other reduced-feature experiments. The Decision Tree depth experiment has been completed for 11 configurations, with consolidated results in `results/decision_tree_depth_comparison.csv`. The Random Forest ensemble-size experiment has been completed for six configurations, with results in `results/random_forest_size_comparison.csv`. The Random Forest maximum-depth experiment has also been completed for eight configurations, with consolidated results in `results/random_forest_depth_comparison.csv`. The Gradient Boosting maximum-depth experiment has been completed for five configurations using 30 features, with results in `results/gradient_boosting_depth_comparison.csv`.
 
 Experiment scripts include:
 
@@ -764,6 +764,7 @@ Experiment scripts include:
 - `experiment_random_forest_depth_extension.py`
 - `experiment_random_forest_depth_19.py`
 - `experiment_random_forest_depth_21.py`
+- `experiment_gradient_boosting_depth.py`
 
 **Reduced-feature scripts**
 - `train_logistic_regression_reduced.py`
@@ -799,6 +800,7 @@ Decision Tree depth experiment results:
 - `results/random_forest_leaf_comparison.csv`
 - `results/random_forest_split_comparison.csv`
 - `results/random_forest_size_updated_comparison.csv`
+- `results/gradient_boosting_depth_comparison.csv` (Gradient Boosting maximum-depth results).
 
 Generated model artifacts are stored under `models/` and ignored by Git.
 
@@ -828,6 +830,7 @@ Generated model artifacts are stored under `models/` and ignored by Git.
 | Consolidated feature-reduction comparison | Completed |
 | Decision Tree depth and model-complexity experiment (11 configurations) | Completed |
 | Random Forest ensemble-size experiment (6 configurations) | Completed |
+| Gradient Boosting maximum-depth experiment (5 configurations) | Completed |
 | Random Forest maximum-depth experiment (8 configurations) | Completed |
 | Logistic Regression C-parameter experiment (5 configurations) | Completed |
 | Linear SVM C-parameter experiment (5 configurations) | Completed |
@@ -1157,7 +1160,55 @@ partition, not individual-packet or end-to-end hardware latency.
 
 Results: `results/random_forest_size_updated_comparison.csv`
 
-### 13.9 Overall Interpretation
+### 13.9 Gradient Boosting: Maximum Tree Depth
+
+This experiment investigated the effect of maximum decision-tree depth
+on Gradient Boosting classification performance and model complexity.
+
+The experiment used the same 30-feature reduced input set and the
+group-aware model-training and validation partition used in the
+previous Gradient Boosting feature-reduction experiment.
+
+The following parameters were held fixed:
+
+- Number of estimators: 100
+- Learning rate: 0.1
+- Minimum samples per split: 2
+- Minimum samples per leaf: 1
+- Random state: 42
+
+The parameter varied was:
+
+`max_depth = [1, 2, 3, 4, 5]`
+
+| Maximum depth | Accuracy | Balanced accuracy | Macro-F1 | ATTACK precision | ATTACK recall | Total nodes | Total leaves | Training time (s) | Prediction time (s) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 78.6036% | 0.784674 | 0.785117 | 0.782295 | 0.816783 | 300 | 200 | 158.446 | 0.360 |
+| 2 | 82.4348% | 0.824669 | 0.824216 | 0.841318 | 0.817101 | 700 | 400 | 295.012 | 0.366 |
+| 3 | 83.3348% | 0.833574 | 0.833198 | 0.848412 | 0.828239 | 1,500 | 800 | 419.846 | 0.463 |
+| 4 | 84.1372% | 0.841762 | 0.841261 | 0.858782 | 0.832556 | 3,098 | 1,599 | 539.255 | 0.522 |
+| 5 | **84.6837%** | **0.847284** | **0.846738** | **0.864970** | **0.836764** | 6,272 | 3,186 | 668.705 | 0.639 |
+
+#### Observations
+
+- The maximum-depth-5 configuration achieved the highest validation accuracy, balanced accuracy, Macro-F1, ATTACK precision and ATTACK recall among the five tested configurations.
+- Increasing maximum depth progressively improved validation performance, but also increased the number of nodes and leaves.
+- Compared with depth 3, depth 5 improved accuracy by approximately 1.35 percentage points and Macro-F1 by approximately 0.01354.
+- The total node count increased from 1,500 at depth 3 to 6,272 at depth 5, while training time increased from approximately 419.85 seconds to 668.70 seconds.
+- Depth 5 is the strongest configuration in this experiment, while shallower configurations remain relevant when considering model complexity and implementation constraints.
+
+Node and leaf counts are software-level complexity indicators and do
+not directly represent FPGA LUT, FF, BRAM or DSP utilisation.
+Prediction times represent batch prediction over the validation
+partition, not individual-packet or end-to-end hardware latency.
+
+The depth-5 configuration is a candidate for further evaluation, not a
+final model selection. The held-out test partition remains reserved
+for final evaluation after model selection.
+
+Results: `results/gradient_boosting_depth_comparison.csv`
+
+### 13.10 Overall Interpretation
 
 The additional experiments show that hyperparameter tuning should consider multiple aspects together:
 
