@@ -686,6 +686,7 @@ The experiment scripts are:
 - `experiment_decision_tree_leaf.py`
 - `experiment_decision_tree_split.py`
 - `experiment_random_forest_max_features.py`
+- `experiment_random_forest_size_updated.py`
 
 The individual output CSV files are also retained under `results/`.
 
@@ -797,6 +798,7 @@ Decision Tree depth experiment results:
 - `results/random_forest_max_features_comparison.csv`
 - `results/random_forest_leaf_comparison.csv`
 - `results/random_forest_split_comparison.csv`
+- `results/random_forest_size_updated_comparison.csv`
 
 Generated model artifacts are stored under `models/` and ignored by Git.
 
@@ -1103,7 +1105,59 @@ Node counts are software-level complexity indicators and do not represent actual
 
 Results: `results/random_forest_split_comparison.csv`
 
-### 13.8 Overall Interpretation
+### 13.8 Random Forest: Number of Trees
+
+This experiment investigated how the number of decision trees in a
+Random Forest affects intrusion detection performance and ensemble
+complexity.
+
+The experiment used the same 30 input features and group-aware
+model-training and validation partition used in the previous Random
+Forest experiments.
+
+The following parameters were held fixed:
+
+- Criterion: Gini
+- Maximum depth: 21
+- Minimum samples per split: 2
+- Minimum samples per leaf: 2
+- Maximum features: 0.5
+- Random state: 42
+- Parallel jobs: 4
+
+The parameter varied was:
+
+`n_estimators = [25, 50, 100, 150, 200]`
+
+| Trees | Accuracy | Balanced accuracy | Macro-F1 | ATTACK precision | ATTACK recall | Total nodes | Total leaves | Training time (s) | Prediction time (s) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 25 | 86.2348% | 0.862865 | 0.862266 | 0.881107 | 0.850685 | 1,453,717 | 726,871 | 79.264 | 0.522 |
+| 50 | 86.3419% | 0.863926 | 0.863336 | 0.881969 | 0.851967 | 2,921,744 | 1,460,897 | 150.610 | 1.048 |
+| 100 | 86.3899% | 0.864414 | 0.863817 | 0.882576 | 0.852263 | 5,858,262 | 2,929,181 | 295.962 | 1.932 |
+| 150 | 86.4056% | 0.864553 | 0.863971 | 0.882404 | 0.852827 | 8,760,324 | 4,380,237 | 432.074 | 2.927 |
+| 200 | **86.4093%** | **0.864590** | **0.864008** | 0.882426 | **0.852882** | 11,706,384 | 5,853,292 | 586.141 | 3.894 |
+
+#### Observations
+
+- The 200-tree configuration achieved the highest validation accuracy, balanced accuracy and Macro-F1 among the tested configurations.
+- Increasing the number of trees progressively increased the total number of nodes, leaves, training time and batch prediction time.
+- Increasing the tree count from 100 to 200 improved accuracy by only approximately 0.0194 percentage points and Macro-F1 by approximately 0.000191.
+- The total node count increased from 5,858,262 to 11,706,384, approximately doubling the ensemble's software-level structure.
+- The 100-tree configuration therefore represents a possible compromise between validation performance and model complexity. The 150-tree and 200-tree configurations remain candidates for comparison.
+- The results show diminishing improvements in validation performance as more trees are added.
+
+An earlier ensemble-size experiment used different settings, including
+maximum depth 10, `max_features="sqrt"` and minimum leaf size 1.
+Its results are not directly comparable with this experiment.
+
+Node and leaf counts are software-level complexity indicators and do
+not directly represent FPGA LUT, FF, BRAM or DSP utilisation.
+Prediction times represent batch prediction over the validation
+partition, not individual-packet or end-to-end hardware latency.
+
+Results: `results/random_forest_size_updated_comparison.csv`
+
+### 13.9 Overall Interpretation
 
 The additional experiments show that hyperparameter tuning should consider multiple aspects together:
 
