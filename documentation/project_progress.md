@@ -679,6 +679,7 @@ The experiment scripts are:
 - `experiment_random_forest_depth_extension.py`
 - `experiment_random_forest_depth_19.py`
 - `experiment_random_forest_depth_21.py`
+- `experiment_random_forest_split.py`
 - `experiment_random_forest_leaf.py`
 - `experiment_logistic_regression_C.py`
 - `experiment_linear_svm_C.py`
@@ -795,6 +796,7 @@ Decision Tree depth experiment results:
 - `results/decision_tree_split_comparison.csv`
 - `results/random_forest_max_features_comparison.csv`
 - `results/random_forest_leaf_comparison.csv`
+- `results/random_forest_split_comparison.csv`
 
 Generated model artifacts are stored under `models/` and ignored by Git.
 
@@ -848,7 +850,7 @@ The planned next activities are:
 
 1. Use the completed baseline, feature-reduction and model-complexity comparisons to identify promising candidate algorithms.
 2. Retain the Decision Tree with max_depth=17, min_samples_leaf=20 and min_samples_split=100 as a candidate. It achieved 84.8491% validation accuracy and 0.848426 Macro-F1 with 9,215 nodes.
-3. Retain the 50-tree and 100-tree Random Forest configurations from the ensemble-size experiment. The 100-tree, maximum-depth-21 Random Forest with max_features=0.5 and min_samples_leaf=2 achieved 86.3899% validation accuracy and 0.863817 Macro-F1. The min_samples_leaf=5 configuration provides a possible complexity trade-off, with 4,561,632 nodes and 86.3542% accuracy. These remain candidates for further evaluation.
+3. Retain promising 50-tree and 100-tree Random Forest configurations for further evaluation. The 100-tree, maximum-depth-21 Random Forest with max_features=0.5, min_samples_leaf=2 and min_samples_split=2 achieved 86.3899% validation accuracy and 0.863817 Macro-F1. Increasing min_samples_split to 20 reduced the node count by approximately 40.5%, with 86.3436% accuracy. The min_samples_leaf=5 configuration is another possible complexity trade-off. These configurations remain candidates, not final selections.
 4. Compare detection performance with model structure and hardware implementation requirements.
 5. Investigate hardware-friendly model representations and implementation requirements.
 6. Select candidate models based on detection performance and implementation complexity.
@@ -1052,7 +1054,56 @@ The measured prediction times represent batch prediction over the complete valid
 
 Results: `results/random_forest_leaf_comparison.csv`
 
-### 13.7 Overall Interpretation
+### 13.7 Random Forest: Minimum Samples Required to Split
+
+This experiment investigated the effect of the minimum number of training
+samples required to split an internal node in a Random Forest.
+
+The experiment used the same 30 input features and group-aware
+model-training and validation partition.
+
+The following parameters were held fixed:
+
+- Number of trees: 100
+- Maximum depth: 21
+- Criterion: Gini
+- Minimum samples per leaf: 2
+- Maximum features: 0.5
+- Random state: 42
+- Parallel jobs: 4
+
+The parameter varied was:
+
+`min_samples_split = [5, 10, 20, 50, 100]`
+
+The previously tested configuration with `min_samples_split=2` is included
+as a reference.
+
+| Minimum split samples | Accuracy | Balanced accuracy | Macro-F1 | ATTACK precision | ATTACK recall | Total nodes | Training time (s) |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2 (reference) | **86.3899%** | Not recorded | **0.863817** | 0.882576 | 0.852263 | 5,858,262 | 298.701 |
+| 5 | 86.3853% | 0.864374 | 0.863772 | 0.882634 | 0.852088 | 5,553,198 | 424.009 |
+| 10 | 86.3708% | 0.864188 | 0.863620 | 0.881760 | 0.852871 | 4,538,788 | 453.755 |
+| 20 | 86.3436% | 0.863904 | 0.863347 | 0.881272 | 0.852888 | 3,482,998 | 417.274 |
+| 50 | 86.2260% | 0.862688 | 0.862163 | 0.879453 | 0.852592 | 2,236,726 | 335.624 |
+| 100 | 86.1220% | 0.861600 | 0.861115 | 0.877597 | 0.852657 | 1,515,878 | 336.933 |
+
+#### Observations
+
+- The reference configuration with `min_samples_split=2` produced the highest validation accuracy and Macro-F1.
+- Increasing the minimum split requirement progressively reduced the total number of nodes.
+- At `min_samples_split=20`, the node count decreased by approximately 40.5% compared with the reference, while accuracy decreased by approximately 0.0463 percentage points.
+- At `min_samples_split=100`, the node count decreased by approximately 74.1%, while accuracy decreased by approximately 0.2679 percentage points.
+- Values 10 and 20 provide possible compromises between validation performance and software-level model complexity.
+- Training time did not decrease monotonically as the minimum split requirement increased.
+
+These results demonstrate a trade-off between detection performance and ensemble structure. The configurations remain candidates for further evaluation, not final selections.
+
+Node counts are software-level complexity indicators and do not represent actual FPGA LUT, FF, BRAM or DSP utilisation. Prediction times represent batch prediction over the validation partition, not individual-packet or end-to-end hardware latency.
+
+Results: `results/random_forest_split_comparison.csv`
+
+### 13.8 Overall Interpretation
 
 The additional experiments show that hyperparameter tuning should consider multiple aspects together:
 
