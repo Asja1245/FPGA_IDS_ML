@@ -1617,3 +1617,858 @@ The eventual hardware evaluation must measure actual FPGA LUT, FF,
 BRAM and DSP utilisation, operating frequency, inference latency
 and the end-to-end packet-processing path. The final choice must
 consider both detection performance and hardware feasibility.
+
+
+### 13.16 XGBoost: Initial Baseline
+
+XGBoost was evaluated using the same reduced 30-feature dataset and
+the existing training and validation partitions used for the other
+full-dataset experiments.
+
+The initial configuration was:
+
+- Number of estimators: 100
+- Maximum tree depth: 6
+- Learning rate: 0.1
+- Subsample: 0.8
+- Column subsampling per tree: 0.8
+- Tree method: histogram (`hist`)
+- Maximum histogram bins: 128
+- Number of CPU threads: 4
+- Random state: 42
+
+#### Validation results
+
+| Metric | Result |
+|---|---:|
+| Accuracy | 84.7297% |
+| Balanced accuracy | 0.847823 |
+| Macro-F1 | 0.847212 |
+| ATTACK precision | 0.866782 |
+| ATTACK recall | 0.835416 |
+| Training time | 8.731 s |
+| Validation prediction time | 0.119 s |
+| Model size | 541.07 KB |
+| Boosted rounds | 100 |
+
+Confusion matrix:
+
+| Actual / Predicted | BENIGN | ATTACK |
+|---|---:|---:|
+| BENIGN | 144,240 | 23,436 |
+| ATTACK | 30,041 | 152,486 |
+
+#### Observations
+
+- The baseline achieved a Macro-F1 of 0.847212, making it
+  competitive with the tested Gradient Boosting and AdaBoost models.
+- Training completed in 8.731 seconds on the available CPU,
+  substantially faster than the scikit-learn Gradient Boosting
+  experiment.
+- The serialized XGBoost model occupied approximately 541.07 KB.
+- ATTACK recall was 0.835416. The model therefore missed 30,041
+  attacks in the validation partition, which remains an important
+  detection limitation.
+
+The model has not yet undergone hyperparameter optimisation.
+Consequently, this baseline does not establish its best achievable
+performance or suitability for FPGA deployment.
+
+The validation prediction time is a batch measurement on the PC.
+It must not be interpreted as FPGA inference latency. Similarly,
+the serialized model size does not represent FPGA LUT, FF, BRAM
+or DSP utilisation.
+
+The next experiments will investigate XGBoost hyperparameters
+while retaining the same dataset split and feature set.
+
+Results: `results/xgboost_baseline.csv`
+
+
+### 13.17 XGBoost: Maximum Tree Depth
+
+The effect of maximum tree depth was investigated using four
+configurations: 3, 4, 6 and 8. All other parameters were held
+constant: 100 estimators, learning rate 0.1, subsample 0.8 and
+colsample_bytree 0.8.
+
+#### Validation results
+
+| Maximum depth | Accuracy | Macro-F1 | ATTACK precision | ATTACK recall | Training time (s) | Prediction time (s) | Model size (KB) | Total nodes |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 3 | 0.829864 | 0.829788 | 0.851129 | 0.816361 | 6.345 | 0.094 | 113.16 | 1386 |
+| 4 | 0.838291 | 0.838193 | 0.857095 | 0.827752 | 4.730 | 0.081 | 184.45 | 2660 |
+| 6 | 0.847297 | 0.847212 | 0.866782 | 0.835416 | 5.861 | 0.091 | 541.02 | 8952 |
+| 8 | 0.855250 | 0.855160 | 0.873714 | 0.844313 | 7.121 | 0.128 | 1578.72 | 26778 |
+
+#### Observations
+
+- Validation accuracy, Macro-F1 and ATTACK recall improved
+  consistently as maximum depth increased across the tested values.
+- Depth 8 achieved the highest tested Macro-F1 (0.855160)
+  and ATTACK recall (0.844313).
+- Increasing depth from 6 to 8 increased model size and node
+  count by approximately three times.
+- This illustrates a trade-off between detection performance
+  and model complexity.
+
+Depth 8 is the leading candidate among the tested configurations,
+not a proven global optimum. Further tuning and evaluation on the
+untouched test partition are still required.
+
+Serialized model size and node count are software-level complexity
+indicators. They do not directly represent FPGA LUT, FF, BRAM or
+DSP utilisation.
+
+Results: `results/xgboost_depth_experiment.csv`
+
+
+### 13.18 XGBoost: Number of Estimators
+
+The effect of the number of boosting estimators was investigated
+using 50, 100, 200 and 300 trees. Maximum tree depth was fixed
+at 8, while learning rate was 0.1, subsample was 0.8 and
+colsample_bytree was 0.8. All other settings were kept constant.
+
+#### Validation results
+
+| Estimators | Accuracy | Macro-F1 | ATTACK precision | ATTACK recall | Training time (s) | Prediction time (s) | Model size (KB) | Total nodes |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 50 | 0.849256 | 0.849158 | 0.867308 | 0.839164 | 6.701 | 0.067 | 861.40 | 14648 |
+| 100 | 0.855250 | 0.855160 | 0.873714 | 0.844313 | 7.631 | 0.122 | 1578.72 | 26778 |
+| 200 | 0.861686 | 0.861591 | 0.879067 | 0.851808 | 14.235 | 0.298 | 3481.66 | 58970 |
+| 300 | 0.864756 | 0.864657 | 0.881539 | 0.855473 | 20.273 | 0.380 | 5467.21 | 92538 |
+
+#### Observations
+
+- Accuracy, Macro-F1 and ATTACK recall improved as the number
+  of estimators increased across the tested configurations.
+- The 300-estimator configuration achieved the highest tested
+  Macro-F1 of 0.864657 and ATTACK recall of 0.855473.
+- Increasing the estimator count also increased model size,
+  total node count, training time and prediction time.
+- The 200-estimator configuration may offer a compromise between
+  detection performance and model complexity.
+- The results demonstrate that increasing the number of boosting
+  trees can improve detection performance, but also increases
+  computational and storage requirements.
+
+The 300-estimator configuration is the leading candidate among
+the tested estimator counts, not a proven global optimum.
+Further hyperparameter tuning and evaluation on the untouched
+test partition are required.
+
+Serialized model size and node count are software-level complexity
+indicators. They do not directly represent FPGA LUT, FF, BRAM or
+DSP utilisation.
+
+Results: `results/xgboost_estimators_experiment.csv`
+
+
+### 13.19 XGBoost: Learning Rate
+
+The effect of the learning rate was investigated using values
+0.01, 0.03, 0.05, 0.1 and 0.2. The number of estimators was fixed
+at 300 and maximum tree depth at 8. Subsample was 0.8 and
+colsample_bytree was 0.8.
+
+#### Validation results
+
+| Learning rate | Accuracy | Macro-F1 | ATTACK precision | ATTACK recall | Training time (s) | Prediction time (s) | Model size (KB) | Total nodes |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.01 | 0.845567 | 0.845460 | 0.863078 | 0.836386 | 26.528 | 0.364 | 5944.83 | 101298 |
+| 0.03 | 0.853856 | 0.853773 | 0.873083 | 0.842001 | 22.442 | 0.376 | 4728.45 | 80260 |
+| 0.05 | 0.859090 | 0.859002 | 0.877430 | 0.848121 | 22.485 | 0.431 | 5070.05 | 85964 |
+| 0.1 | 0.864756 | 0.864657 | 0.881539 | 0.855473 | 21.819 | 0.453 | 5467.21 | 92538 |
+| 0.2 | 0.868039 | 0.867943 | 0.884776 | 0.858635 | 21.675 | 0.394 | 5798.19 | 97956 |
+
+#### Observations
+
+- Accuracy, Macro-F1 and ATTACK recall improved consistently
+  across the tested learning rates.
+- Learning rate 0.2 achieved the highest tested Macro-F1
+  (0.867943) and ATTACK recall (0.858635).
+- Increasing the learning rate from 0.1 to 0.2 improved
+  Macro-F1 while increasing model size moderately.
+- The lowest learning rate, 0.01, produced the largest model
+  in this experiment, showing that learning rate does not
+  necessarily produce a simple relationship with model size.
+- Training and prediction times showed some variation, but
+  no major increase in training time was observed at 0.2.
+
+Learning rate 0.2 is the leading candidate among the tested
+values. Further regularisation experiments and evaluation on
+the untouched test partition are required before final selection.
+
+Serialized model size and node count are software-level complexity
+indicators. They do not directly represent FPGA LUT, FF, BRAM or
+DSP utilisation.
+
+Results: `results/xgboost_learning_rate_experiment.csv`
+
+
+### 13.20 XGBoost: Minimum Child Weight
+
+The effect of the minimum child weight parameter was investigated
+using values 1, 3, 5, 7 and 10. The number of estimators was fixed
+at 300, maximum tree depth at 8 and learning rate at 0.2.
+Subsample and colsample_bytree were both fixed at 0.8.
+
+#### Validation results
+
+| Min child weight | Accuracy | Macro-F1 | ATTACK precision | ATTACK recall | Training time (s) | Prediction time (s) | Model size (KB) | Total nodes |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 0.868039 | 0.867943 | 0.884776 | 0.858635 | 22.576 | 0.445 | 5798.19 | 97956 |
+| 3 | 0.867791 | 0.867695 | 0.884550 | 0.858372 | 20.936 | 0.440 | 5107.50 | 86280 |
+| 5 | 0.867879 | 0.867783 | 0.884649 | 0.858443 | 20.543 | 0.402 | 4882.65 | 82442 |
+| 7 | 0.868402 | 0.868309 | 0.885481 | 0.858547 | 21.262 | 0.369 | 4612.31 | 77850 |
+| 10 | 0.868042 | 0.867943 | 0.884521 | 0.858963 | 24.426 | 0.418 | 4371.57 | 73686 |
+
+#### Observations
+
+- The configuration with min_child_weight=7 achieved the highest
+  Macro-F1 of 0.868309 among the tested values.
+- The configuration with min_child_weight=10 achieved the
+  highest ATTACK recall of 0.858963.
+- Increasing min_child_weight from 1 to 10 reduced total node
+  count by approximately 24.8% and serialized model size by
+  approximately 24.6%.
+- Detection performance remained very similar across all five
+  configurations, while model complexity decreased.
+- A min_child_weight value of 7 offers a promising balance
+  between validation performance and software model complexity.
+
+The value 7 is the leading candidate among the tested values,
+not a proven global optimum. Further tuning and evaluation on
+the untouched test partition are required.
+
+Serialized model size and node count are software-level complexity
+indicators. They do not directly represent FPGA LUT, FF, BRAM or
+DSP utilisation.
+
+Results: `results/xgboost_min_child_weight_experiment.csv`
+
+
+### 13.21 XGBoost: Gamma Regularisation
+
+The effect of the gamma parameter was investigated using values
+0, 0.1, 0.2, 0.5 and 1.0. The number of estimators was fixed
+at 300, maximum tree depth at 8, learning rate at 0.2 and
+min_child_weight at 7. Subsample and colsample_bytree were both
+fixed at 0.8.
+
+Gamma controls the minimum loss reduction required to make a
+further tree split. A higher gamma makes splitting more
+conservative.
+
+#### Validation results
+
+| Gamma | Accuracy | Balanced accuracy | Macro-F1 | ATTACK precision | ATTACK recall | Training time (s) | Prediction time (s) | Model size (KB) | Total nodes |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 0.868402 | 0.868838 | 0.868309 | 0.885481 | 0.858547 | 21.690 | 0.411 | 4612.31 | 77850 |
+| 0.1 | 0.868151 | 0.868563 | 0.868054 | 0.884806 | 0.858843 | 19.148 | 0.367 | 4494.71 | 75846 |
+| 0.2 | 0.868282 | 0.868725 | 0.868190 | 0.885489 | 0.858273 | 20.160 | 0.442 | 4625.79 | 78078 |
+| 0.5 | 0.867857 | 0.868266 | 0.867759 | 0.884474 | 0.858613 | 19.537 | 0.371 | 4539.41 | 76616 |
+| 1.0 | 0.868022 | 0.868435 | 0.867925 | 0.884686 | 0.858711 | 19.182 | 0.378 | 4396.33 | 74190 |
+
+#### Observations
+
+- Gamma=0 achieved the highest accuracy (0.868402) and
+  Macro-F1 (0.868309) among the tested values.
+- Gamma=0.1 achieved the highest ATTACK recall (0.858843),
+  although the difference from gamma=0 was very small.
+- Gamma=1.0 produced the smallest model, with 74,190 nodes
+  and a serialized size of 4396.33 KB.
+- Compared with gamma=0, gamma=1.0 reduced node count by
+  approximately 4.7% and model size by approximately 4.7%.
+- Increasing gamma did not consistently reduce model complexity
+  or improve detection performance.
+- The differences in classification metrics were small,
+  indicating that gamma had a limited effect under the
+  selected XGBoost configuration.
+
+Gamma=0 is the leading candidate when prioritising validation
+classification performance. Gamma=1.0 is an alternative when
+a smaller software model is preferred. Neither is a proven
+global optimum.
+
+Further tuning and evaluation on the untouched test partition
+are required before final model selection.
+
+Serialized model size and node count are software-level
+complexity indicators. They do not directly represent FPGA
+LUT, FF, BRAM or DSP utilisation.
+
+Results: `results/xgboost_gamma_experiment.csv`
+
+
+### 13.22 XGBoost: L1 Regularisation (reg_alpha)
+
+The effect of L1 regularisation was investigated using reg_alpha
+values 0, 0.001, 0.01, 0.1, 1.0 and 10.0. The number of
+estimators was fixed at 300, maximum tree depth at 8 and
+learning rate at 0.2. The min_child_weight parameter was fixed
+at 7 and gamma at 0. Subsample and colsample_bytree were both
+fixed at 0.8.
+
+The reg_alpha parameter applies L1 regularisation to leaf
+weights, penalising large weights and potentially reducing
+model complexity.
+
+#### Validation results
+
+| reg_alpha | Accuracy | Balanced accuracy | Macro-F1 | ATTACK precision | ATTACK recall | Training time (s) | Prediction time (s) | Model size (KB) | Total nodes |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 0.868402 | 0.868838 | 0.868309 | 0.885481 | 0.858547 | 27.900 | 0.428 | 4612.31 | 77850 |
+| 0.001 | 0.868079 | 0.868494 | 0.867983 | 0.884781 | 0.858717 | 23.949 | 0.439 | 4611.73 | 77852 |
+| 0.01 | 0.867962 | 0.868376 | 0.867865 | 0.884655 | 0.858618 | 23.765 | 0.470 | 4615.57 | 77916 |
+| 0.1 | 0.867957 | 0.868402 | 0.867865 | 0.885219 | 0.857895 | 23.536 | 0.412 | 4601.93 | 77748 |
+| 1.0 | 0.868408 | 0.868837 | 0.868314 | 0.885356 | 0.858717 | 23.842 | 0.440 | 4747.42 | 80934 |
+| 10.0 | 0.868302 | 0.868699 | 0.868203 | 0.884684 | 0.859330 | 24.695 | 0.395 | 4484.15 | 80510 |
+
+#### Observations
+
+- reg_alpha=1.0 achieved the highest accuracy (0.868408)
+  and Macro-F1 (0.868314) among the tested values.
+- However, its Macro-F1 improvement over reg_alpha=0 was
+  only 0.000005, which is practically negligible.
+- reg_alpha=10.0 achieved the highest ATTACK recall (0.859330)
+  and the smallest serialized model size (4484.15 KB).
+- Compared with reg_alpha=0, reg_alpha=10.0 reduced
+  serialized model size by approximately 2.8%, but increased
+  the total node count from 77,850 to 80,510.
+- Model size and node count did not change consistently
+  with increasing regularisation.
+- Overall, L1 regularisation had only a small effect on
+  classification performance under the tested configuration.
+
+The reg_alpha=0 configuration is retained as the performance
+baseline because the small numerical advantage at reg_alpha=1.0
+does not represent a meaningful improvement. The reg_alpha=10.0
+configuration remains an alternative for further investigation
+where serialized model size and ATTACK recall are considered.
+
+Neither configuration is a proven global optimum. Further
+hyperparameter evaluation and testing on the untouched test
+partition are required before final model selection.
+
+Serialized model size and node count are software-level
+complexity indicators. They do not directly represent FPGA
+LUT, FF, BRAM or DSP utilisation.
+
+Results: `results/xgboost_reg_alpha_experiment.csv`
+
+
+### 13.23 XGBoost: L2 Regularisation (reg_lambda)
+
+The effect of L2 regularisation was investigated using reg_lambda
+values 0, 0.001, 0.01, 0.1, 1.0 and 10.0. The number of
+estimators was fixed at 300, maximum tree depth at 8 and
+learning rate at 0.2. The min_child_weight parameter was fixed
+at 7 and gamma at 0. Subsample and colsample_bytree were both
+fixed at 0.8.
+
+The reg_lambda parameter applies L2 regularisation to leaf
+weights. It penalises large squared weights and can help
+control model complexity.
+
+#### Validation results
+
+| reg_lambda | Accuracy | Balanced accuracy | Macro-F1 | ATTACK precision | ATTACK recall | Training time (s) | Prediction time (s) | Model size (KB) | Total nodes |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 0.868119 | 0.868563 | 0.868028 | 0.885334 | 0.858109 | 23.065 | 0.469 | 4771.18 | 80568 |
+| 0.001 | 0.868211 | 0.868631 | 0.868115 | 0.885002 | 0.858728 | 21.770 | 0.426 | 4726.90 | 79828 |
+| 0.01 | 0.868282 | 0.868714 | 0.868189 | 0.885293 | 0.858520 | 21.737 | 0.497 | 4628.35 | 78138 |
+| 0.1 | 0.868094 | 0.868522 | 0.867999 | 0.885037 | 0.858426 | 21.783 | 0.472 | 4673.53 | 78900 |
+| 1.0 | 0.868402 | 0.868838 | 0.868309 | 0.885481 | 0.858547 | 22.604 | 0.505 | 4612.31 | 77850 |
+| 10.0 | 0.868082 | 0.868486 | 0.867984 | 0.884591 | 0.858963 | 22.732 | 0.428 | 4575.99 | 77238 |
+
+#### Observations
+
+- reg_lambda=1.0 achieved the highest accuracy (0.868402)
+  and Macro-F1 (0.868309) among the tested values.
+- reg_lambda=10.0 achieved the highest ATTACK recall
+  (0.858963) and the smallest serialized model size
+  (4575.99 KB).
+- Increasing reg_lambda from 0 to 10 reduced total node
+  count by approximately 4.1% and serialized model size
+  by approximately 4.1%.
+- The changes in classification metrics were small.
+  L2 regularisation did not produce a substantial detection
+  improvement under the tested configuration.
+- The reg_lambda=1.0 result matches the earlier gamma=0
+  experiment. This is consistent with XGBoost's default
+  reg_lambda value being 1.0.
+
+The reg_lambda=1.0 configuration is retained as the leading
+candidate because it achieved the highest validation accuracy
+and Macro-F1. The reg_lambda=10.0 configuration is an
+alternative when smaller serialized model size and higher
+ATTACK recall are prioritised.
+
+Neither configuration is a proven global optimum. Further
+hyperparameter evaluation and testing on the untouched test
+partition are required before final model selection.
+
+Serialized model size and node count are software-level
+complexity indicators. They do not directly represent FPGA
+LUT, FF, BRAM or DSP utilisation.
+
+Results: `results/xgboost_reg_lambda_experiment.csv`
+
+
+### 13.24 LightGBM Baseline
+
+LightGBM was evaluated as an additional gradient-boosting
+algorithm for binary intrusion detection. The experiment used
+the same 30-feature reduced dataset and group-aware training
+and validation partitions used in the other reduced-feature
+experiments.
+
+The baseline configuration used 100 estimators, a learning
+rate of 0.1, 31 leaves per tree, a maximum depth of -1
+(unlimited), feature_fraction=0.8, bagging_fraction=0.8,
+bagging_freq=1 and max_bin=127.
+
+#### Validation results
+
+| Metric | Result |
+|---|---:|
+| Accuracy | 0.851469 |
+| Balanced accuracy | 0.851906 |
+| Macro-F1 | 0.851370 |
+| ATTACK precision | 0.869270 |
+| ATTACK recall | 0.841591 |
+| Training time (s) | 5.981 |
+| Prediction time (s) | 0.432 |
+| Model size (KB) | 351.00 |
+| Total nodes | 6100 |
+
+The baseline achieved a Macro-F1 of 0.851370. It provided
+a useful starting point for investigating the effect of
+LightGBM hyperparameters on detection performance and
+model complexity.
+
+Results: results/lightgbm_baseline.csv
+
+
+### 13.25 LightGBM: Number of Leaves (num_leaves)
+
+The effect of the number of leaves per tree was investigated
+using values 15, 31, 63, 127 and 255. The number of estimators
+was fixed at 100 and the learning rate at 0.1. Other baseline
+settings were retained.
+
+#### Validation results
+
+| num_leaves | Accuracy | Macro-F1 | ATTACK recall | Training time (s) | Model size (KB) | Total nodes |
+|---:|---:|---:|---:|---:|---:|---:|
+| 15 | 0.844453 | 0.844347 | 0.835186 | 5.070 | 179.66 | 2900 |
+| 31 | 0.851469 | 0.851370 | 0.841591 | 6.675 | 351.00 | 6100 |
+| 63 | 0.857291 | 0.857178 | 0.849447 | 7.187 | 691.48 | 12500 |
+| 127 | 0.861906 | 0.861784 | 0.855271 | 9.569 | 1373.09 | 25300 |
+| 255 | 0.865966 | 0.865840 | 0.860202 | 9.755 | 2738.87 | 50900 |
+
+#### Observations
+
+- Increasing num_leaves improved accuracy, Macro-F1 and
+  ATTACK recall in the tested range.
+- The configuration with 255 leaves achieved the highest
+  Macro-F1 of 0.865840.
+- Increasing the number of leaves also substantially
+  increased the number of nodes and serialized model size.
+- The improvement in detection performance therefore came
+  with increased model complexity.
+
+The 255-leaf configuration was retained for subsequent
+experiments, subject to further depth and complexity
+evaluation.
+
+Results: results/lightgbm_num_leaves_experiment.csv
+
+
+### 13.26 LightGBM: Number of Estimators (n_estimators)
+
+The number of boosting estimators was investigated using
+50, 100, 200 and 300. The number of leaves was fixed at
+255 and the learning rate at 0.1.
+
+#### Validation results
+
+| n_estimators | Accuracy | Macro-F1 | ATTACK recall | Training time (s) | Prediction time (s) | Model size (KB) | Total nodes |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 50 | 0.861192 | 0.861066 | 0.855041 | 6.015 | 0.416 | 1375.55 | 25450 |
+| 100 | 0.865966 | 0.865840 | 0.860202 | 11.210 | 0.996 | 2738.87 | 50900 |
+| 200 | 0.868562 | 0.868442 | 0.862152 | 16.252 | 1.797 | 5426.16 | 101800 |
+| 300 | 0.869901 | 0.869783 | 0.863396 | 22.686 | 2.397 | 8101.91 | 152700 |
+
+#### Observations
+
+- Increasing the number of estimators improved the
+  validation metrics across the tested configurations.
+- The 300-estimator model achieved the highest Macro-F1
+  of 0.869783.
+- Model size, node count and prediction time increased
+  substantially with the number of estimators.
+- The 200-estimator configuration may be worth considering
+  as a compromise between performance and model complexity.
+
+The 300-estimator configuration was retained for further
+hyperparameter experiments.
+
+Results: results/lightgbm_estimators_experiment.csv
+
+
+### 13.27 LightGBM: Learning Rate (learning_rate)
+
+The learning rate was investigated using values 0.03,
+0.05, 0.1, 0.15 and 0.2. The number of estimators was
+fixed at 300 and num_leaves at 255.
+
+#### Validation results
+
+| learning_rate | Accuracy | Macro-F1 | ATTACK recall | Training time (s) | Prediction time (s) | Model size (KB) | Total nodes |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.03 | 0.865886 | 0.865758 | 0.860344 | 31.983 | 3.793 | 8283.88 | 152700 |
+| 0.05 | 0.867925 | 0.867801 | 0.862031 | 29.504 | 3.125 | 8204.64 | 152700 |
+| 0.1 | 0.869901 | 0.869783 | 0.863396 | 19.062 | 2.426 | 8101.84 | 152700 |
+| 0.15 | 0.870115 | 0.870002 | 0.863056 | 17.622 | 2.231 | 8043.05 | 152700 |
+| 0.2 | 0.869704 | 0.869595 | 0.862026 | 22.180 | 1.924 | 8006.47 | 152700 |
+
+#### Observations
+
+- A learning rate of 0.15 achieved the highest accuracy
+  (0.870115) and Macro-F1 (0.870002).
+- A learning rate of 0.1 achieved the highest ATTACK
+  recall (0.863396).
+- The differences in classification metrics were small.
+- The number of nodes remained constant because the
+  number and structure of trees were unchanged in this
+  experiment.
+- Training time and serialized model size varied slightly
+  between configurations.
+
+The learning rate of 0.15 was selected as the leading
+candidate for subsequent experiments, based on validation
+accuracy and Macro-F1.
+
+Results: results/lightgbm_learning_rate_experiment.csv
+
+
+### 13.28 LightGBM: Minimum Child Samples (min_child_samples)
+
+The effect of the minimum number of samples required in
+a leaf was investigated using values 10, 20, 50, 100 and
+200. The number of estimators was fixed at 300, learning
+rate at 0.15 and num_leaves at 255.
+
+#### Validation results
+
+| min_child_samples | Accuracy | Macro-F1 | ATTACK recall | Training time (s) | Prediction time (s) | Model size (KB) | Total nodes |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10 | 0.870021 | 0.869906 | 0.863160 | 20.966 | 1.932 | 8025.62 | 152700 |
+| 20 | 0.870115 | 0.870002 | 0.863056 | 19.194 | 2.129 | 8043.05 | 152700 |
+| 50 | 0.870195 | 0.870084 | 0.862930 | 19.038 | 2.358 | 8084.19 | 152700 |
+| 100 | 0.870906 | 0.870791 | 0.864097 | 21.838 | 2.599 | 8127.08 | 152700 |
+| 200 | 0.870972 | 0.870860 | 0.863774 | 23.445 | 2.755 | 8159.80 | 152700 |
+
+#### Observations
+
+- A value of 200 achieved the highest accuracy
+  (0.870972) and Macro-F1 (0.870860).
+- A value of 100 achieved the highest ATTACK recall
+  (0.864097).
+- The differences in classification performance were
+  relatively small.
+- All configurations produced the same total node count.
+  Therefore, changing min_child_samples did not reduce
+  the measured tree-node count in this experiment.
+
+The value 200 was retained as the leading candidate for
+subsequent experiments based on accuracy and Macro-F1.
+
+Results: results/lightgbm_min_child_samples_experiment.csv
+
+
+### 13.29 LightGBM: Maximum Tree Depth (max_depth)
+
+The maximum tree depth was investigated using values
+5, 6, 7, 8, 10 and -1. A value of -1 represents unlimited
+depth. The number of estimators was fixed at 300,
+learning rate at 0.15, num_leaves at 255 and
+min_child_samples at 200.
+
+#### Validation results
+
+| max_depth | Accuracy | Macro-F1 | ATTACK recall | Training time (s) | Prediction time (s) | Model size (KB) | Total nodes | Total leaves |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 5 | 0.858613 | 0.858526 | 0.847595 | 12.170 | 1.243 | 933.67 | 16386 | 8343 |
+| 6 | 0.862363 | 0.862264 | 0.853014 | 13.762 | 1.665 | 1637.55 | 29736 | 15018 |
+| 7 | 0.865618 | 0.865520 | 0.856240 | 16.405 | 2.139 | 2663.21 | 49238 | 24769 |
+| 8 | 0.867634 | 0.867535 | 0.858580 | 21.293 | 2.555 | 4034.39 | 75074 | 37687 |
+| 10 | 0.870327 | 0.870223 | 0.862009 | 23.431 | 3.469 | 7028.06 | 131190 | 65745 |
+| -1 | 0.870972 | 0.870860 | 0.863774 | 21.584 | 2.840 | 8159.78 | 152700 | 76500 |
+
+#### Observations
+
+- Unlimited depth achieved the highest Macro-F1
+  (0.870860) among the tested configurations.
+- A maximum depth of 10 achieved a Macro-F1 of 0.870223
+  with approximately 14.1% fewer nodes than unlimited depth.
+- A maximum depth of 8 reduced node count substantially,
+  but also reduced Macro-F1 to 0.867535.
+- Limiting tree depth therefore provides a way to
+  investigate the trade-off between detection performance
+  and model complexity.
+
+Depth 10 is a potential compromise, while depth 8 is
+a lower-complexity alternative. The unlimited-depth
+configuration remains the highest-performing tested
+configuration in this experiment.
+
+Results: results/lightgbm_max_depth_experiment.csv
+
+
+### 13.30 LightGBM: Minimum Split Gain (min_split_gain)
+
+The effect of the minimum loss reduction required to
+make a further tree split was investigated using
+min_split_gain values 0, 0.01, 0.05, 0.1, 0.2, 0.5
+and 1.0.
+
+The number of estimators was fixed at 300, learning
+rate at 0.15, num_leaves at 255, maximum depth at 8
+and min_child_samples at 200. Other LightGBM settings
+were kept unchanged.
+
+#### Validation results
+
+| min_split_gain | Accuracy | Macro-F1 | ATTACK recall | Training time (s) | Prediction time (s) | Model size (KB) | Total nodes |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 0.867634 | 0.867535 | 0.858580 | 19.065 | 2.449 | 4034.42 | 75074 |
+| 0.01 | 0.867725 | 0.867627 | 0.858547 | 19.364 | 2.536 | 3698.84 | 68836 |
+| 0.05 | 0.867791 | 0.867695 | 0.858333 | 18.656 | 2.498 | 3676.72 | 68432 |
+| 0.1 | 0.867802 | 0.867704 | 0.858629 | 18.488 | 2.574 | 3657.93 | 68062 |
+| 0.2 | 0.867503 | 0.867403 | 0.858470 | 18.883 | 2.656 | 3635.63 | 67646 |
+| 0.5 | 0.867208 | 0.867109 | 0.858169 | 17.867 | 2.532 | 3551.79 | 66062 |
+| 1.0 | 0.867163 | 0.867062 | 0.858322 | 16.580 | 2.557 | 3505.57 | 65204 |
+
+#### Observations
+
+- min_split_gain=0.1 achieved the highest accuracy
+  (0.867802) and Macro-F1 (0.867704) among the tested
+  values.
+- Increasing min_split_gain generally reduced the
+  number of nodes and serialized model size.
+- At min_split_gain=1.0, node count and model size
+  were approximately 13.1% lower than at zero.
+- The reductions in model complexity were accompanied
+  by small changes in classification performance.
+- The differences in Macro-F1 were small, so the
+  observed advantage of 0.1 should not be interpreted
+  as a statistically significant improvement.
+
+The min_split_gain=0.1 configuration is retained as
+the leading candidate for this experiment. A value of
+1.0 is an alternative when lower model complexity is
+prioritised.
+
+These results apply to the fixed maximum depth of 8 used
+in this experiment. The effect of min_split_gain may differ
+when other tree configurations are used.
+
+Results: results/lightgbm_min_split_gain_experiment.csv
+
+
+### 13.31 LightGBM: Feature Fraction (feature_fraction)
+
+The effect of feature_fraction was investigated using
+values 0.5, 0.6, 0.7, 0.8, 0.9 and 1.0.
+
+The number of estimators was fixed at 300, learning
+rate at 0.15, num_leaves at 255, maximum depth at -1,
+min_child_samples at 200 and min_split_gain at 0.
+Other LightGBM settings were kept unchanged.
+
+#### Validation results
+
+| feature_fraction | Accuracy | Macro-F1 | ATTACK recall | Training time (s) | Prediction time (s) | Model size (KB) | Total nodes |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.5 | 0.870889 | 0.870779 | 0.863456 | 22.866 | 2.929 | 8178.68 | 152700 |
+| 0.6 | 0.870681 | 0.870571 | 0.863165 | 22.588 | 2.797 | 8169.94 | 152700 |
+| 0.7 | 0.871226 | 0.871110 | 0.864524 | 20.218 | 2.664 | 8164.93 | 152700 |
+| 0.8 | 0.870972 | 0.870860 | 0.863774 | 20.408 | 2.632 | 8159.78 | 152700 |
+| 0.9 | 0.870932 | 0.870820 | 0.863763 | 20.546 | 2.644 | 8157.88 | 152700 |
+| 1.0 | 0.870806 | 0.870696 | 0.863390 | 21.771 | 2.771 | 8155.41 | 152700 |
+
+#### Observations
+
+- feature_fraction=0.7 achieved the highest accuracy
+  (0.871226), Macro-F1 (0.871110) and ATTACK recall
+  (0.864524) among the tested configurations.
+- The performance differences between configurations
+  were small. The improvement over feature_fraction=0.8
+  should not be interpreted as statistically significant.
+- All configurations produced the same total node count
+  of 152700.
+- Model sizes varied only slightly, from 8155.41 KB
+  to 8178.68 KB.
+- Reducing feature_fraction did not produce a meaningful
+  reduction in the measured tree-node count or model size.
+
+The value 0.7 is retained as the leading candidate for
+this experiment based on its validation performance.
+However, feature_fraction did not provide a meaningful
+reduction in measured model complexity.
+
+Results: results/lightgbm_feature_fraction_experiment.csv
+
+Model files: models/lightgbm_feature_fraction/
+
+
+### 13.32 XGBoost: Combined L1 and L2 Regularisation
+
+The combined effect of L1 regularisation (reg_alpha) and
+L2 regularisation (reg_lambda) was investigated using a
+3 × 3 parameter grid.
+
+The tested reg_alpha values were 0, 1 and 10, while the
+reg_lambda values were also 0, 1 and 10.
+
+The number of estimators was fixed at 300, maximum depth
+at 8, learning rate at 0.2, minimum child weight at 7
+and gamma at 0. Other XGBoost settings were kept
+unchanged.
+
+#### Validation results
+
+| reg_alpha | reg_lambda | Accuracy | Macro-F1 | ATTACK recall | Training time (s) | Prediction time (s) | Model size (KB) | Total nodes |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 0 | 0.868119 | 0.868028 | 0.858109 | 24.663 | 0.458 | 4771.18 | 80568 |
+| 0 | 1 | 0.868402 | 0.868309 | 0.858547 | 21.638 | 0.428 | 4612.31 | 77850 |
+| 0 | 10 | 0.868082 | 0.867984 | 0.858963 | 24.631 | 0.448 | 4575.99 | 77238 |
+| 1 | 0 | 0.867797 | 0.867705 | 0.857785 | 22.061 | 0.464 | 4735.06 | 80698 |
+| 1 | 1 | 0.868408 | 0.868314 | 0.858717 | 20.885 | 0.376 | 4747.42 | 80934 |
+| 1 | 10 | 0.867782 | 0.867683 | 0.858766 | 20.211 | 0.386 | 4551.01 | 77734 |
+| 10 | 0 | 0.868059 | 0.867958 | 0.859369 | 25.525 | 0.457 | 4554.49 | 81832 |
+| 10 | 1 | 0.868302 | 0.868203 | 0.859330 | 21.054 | 0.376 | 4484.15 | 80510 |
+| 10 | 10 | 0.868048 | 0.867945 | 0.859511 | 20.283 | 0.368 | 4485.16 | 80444 |
+
+#### Observations
+
+- The combination reg_alpha=1 and reg_lambda=1
+  achieved the highest accuracy (0.868408) and Macro-F1
+  (0.868314) among the tested configurations.
+- However, its Macro-F1 improvement over
+  reg_alpha=0 and reg_lambda=1 was only 0.000005.
+- The configuration reg_alpha=0 and reg_lambda=1
+  produced 77850 nodes and a model size of 4612.31 KB,
+  compared with 80934 nodes and 4747.42 KB for
+  reg_alpha=1 and reg_lambda=1.
+- The configuration reg_alpha=10 and reg_lambda=10
+  achieved the highest ATTACK recall (0.859511).
+- Increasing regularisation did not consistently improve
+  classification performance or reduce model complexity.
+- The measured differences are validation results and
+  should not be interpreted as statistically significant.
+
+The configuration with reg_alpha=0 and reg_lambda=1
+is retained as the more practical candidate from this
+experiment because it provides nearly identical
+classification performance with fewer nodes and a
+smaller model.
+
+These results apply to the fixed XGBoost parameters used
+in this experiment. Further evaluation is required before
+selecting a final model for hardware implementation.
+
+Results: results/xgboost_regularization_combined_experiment.csv
+
+### 13.33 Consolidated Comparison of Selected Tuned Models
+
+After the individual hyperparameter experiments, one representative
+candidate was retained for each of the eleven evaluated algorithms.
+The selected candidates use the reduced 30-feature input set.
+
+The consolidated results are stored in:
+
+`results/tuned_model_comparison.csv`
+
+#### Validation performance
+
+| Model | Selected candidate | Accuracy | Macro-F1 | ATTACK precision | ATTACK recall |
+|---|---|---:|---:|---:|---:|
+| LightGBM | 300 estimators, feature_fraction=0.7 | 0.871226 | 0.871110 | 0.885675 | 0.864524 |
+| XGBoost | 300 estimators, depth=8, lr=0.2, alpha=0, lambda=1 | 0.868402 | 0.868309 | 0.885481 | 0.858547 |
+| Random Forest | 200 trees, depth=21, max_features=0.5 | 0.864093 | 0.864008 | 0.882426 | 0.852882 |
+| Decision Tree | depth=17, split=100, leaf=20 | 0.848491 | 0.848426 | 0.870082 | 0.833811 |
+| Gradient Boosting | depth=5 | 0.846837 | 0.846738 | 0.864970 | 0.836764 |
+| AdaBoost | 100 estimators, base depth=5, lr=1.0 | 0.837668 | 0.837491 | 0.850601 | 0.835246 |
+| Extra Trees | 100 trees, depth=20, leaf=2 | 0.807977 | 0.807920 | 0.831760 | 0.791719 |
+| KNN | k=15, distance weighting | 0.783600 | 0.783562 | 0.812067 | 0.762342 |
+| Logistic Regression | C=0.01 | 0.737358 | 0.736520 | 0.741558 | 0.761465 |
+| Linear SVM | C=0.01 | 0.736184 | 0.735267 | 0.739352 | 0.762720 |
+| Gaussian Naive Bayes | var_smoothing=1e-11 | 0.684600 | 0.679755 | 0.670991 | 0.774746 |
+
+KNN was evaluated using 20,000 training records and 10,000
+validation records, rather than the complete validation set.
+Its result is therefore not directly comparable with the
+full-validation results of the other algorithms.
+
+#### Interpretation
+
+- LightGBM achieved the highest Macro-F1 (0.871110) among
+  the selected candidates, followed by XGBoost (0.868309)
+  and Random Forest (0.864008).
+- The difference between LightGBM and XGBoost was small.
+  These validation results alone do not establish a
+  statistically significant performance advantage.
+- Random Forest achieved competitive classification
+  performance, but its 200-tree candidate has substantially
+  more nodes and a larger model artifact than the selected
+  boosting candidates.
+- The simpler Decision Tree provides a useful reference
+  for evaluating classification performance against model
+  complexity.
+- Accuracy and Macro-F1 should be considered together with
+  ATTACK precision and recall. The operational cost of
+  false positives and false negatives must also be considered.
+- The comparison is based on candidate selection using the
+  validation data. It is not an unbiased final performance
+  estimate because repeated experiments were conducted on
+  the same validation set.
+
+#### Artifact status and reproducibility
+
+The consolidated CSV records the selected configuration,
+evaluation scope, performance metrics, model size, available
+tree-complexity measurements, artifact path and verification
+status for each candidate.
+
+All eleven referenced model artifact files were checked
+for existence. Independent reproduction and verification
+were completed for several candidates; the verification
+status column distinguishes these from candidates that
+have only been saved or configuration-checked.
+
+The saved artifacts are local working files. Their presence
+in the repository directory does not mean they have been
+committed to version control.
+
+#### Current software-stage conclusion
+
+LightGBM is currently the leading software candidate based
+on validation Macro-F1. XGBoost and Random Forest remain
+important alternatives for the hardware-software trade-off.
+
+No final FPGA model has been selected. The final decision
+will require examination of implementation feasibility,
+LUT, FF, BRAM and DSP utilisation, achievable clock
+frequency, hardware inference latency and communication
+overhead.
+
+The untouched test set must be reserved for the final
+evaluation after the model and decision threshold have
+been selected.
+
+Results: `results/tuned_model_comparison.csv`
