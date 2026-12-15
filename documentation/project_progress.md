@@ -1226,3 +1226,394 @@ For Logistic Regression and Linear SVM, changing C produced only small differenc
 Node and leaf counts remain software-level complexity indicators. Actual FPGA resource utilisation must be established through synthesis and implementation.
 
 These experiments use one validation partition and one fixed random state. Their best configurations are candidates for further evaluation, not final model selections.
+
+### 13.11 AdaBoost: Estimator Count, Learning Rate and Base-Tree Depth
+
+Three experiments were conducted to investigate the influence of
+AdaBoost hyperparameters on binary intrusion detection performance
+using the 30-feature reduced dataset and the same model-training and
+validation partition.
+
+AdaBoost uses a sequence of weak learners. In these experiments,
+decision trees were used as the base estimators.
+
+#### A. Number of estimators
+
+The following parameters were held fixed:
+
+- Base decision-tree maximum depth: 3
+- Learning rate: 0.1
+- Random state: 42
+
+The number of estimators was varied:
+
+`n_estimators = [50, 100, 200, 300]`
+
+| Estimators | Accuracy | Balanced accuracy | Macro-F1 | ATTACK precision | ATTACK recall | Total nodes | Training time (s) | Prediction time (s) | Model size (KB) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 50 | 79.3080% | 0.794478 | 0.793080 | 0.827699 | 0.761520 | 516 | 301.98 | 1.168 | 61.77 |
+| 100 | 79.6013% | 0.797133 | 0.796001 | 0.826233 | 0.770713 | 966 | 593.85 | 2.400 | 116.46 |
+| 200 | 80.2977% | 0.803793 | 0.802934 | 0.828356 | 0.784552 | 1,866 | 1,206.87 | 4.657 | 225.83 |
+| 300 | **80.6315%** | **0.807072** | **0.806263** | **0.830717** | **0.789215** | 2,766 | 2,107.78 | 10.653 | 335.21 |
+
+Increasing the number of estimators improved validation performance,
+but also increased training time, prediction time, node count and
+serialized model size. The improvement in Macro-F1 from 200 to 300
+estimators was relatively small compared with the additional
+computational cost.
+
+#### B. Learning rate
+
+The number of estimators was fixed at 100 and the base-tree maximum
+depth was fixed at 3. The learning rate was varied:
+
+`learning_rate = [0.01, 0.05, 0.1, 0.5, 1.0]`
+
+| Learning rate | Accuracy | Balanced accuracy | Macro-F1 | ATTACK precision | ATTACK recall | Total nodes | Training time (s) | Model size (KB) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.01 | 76.5533% | 0.769169 | 0.764870 | 0.836799 | 0.683433 | 1,470 | 648.71 | 155.83 |
+| 0.05 | 79.3126% | 0.794538 | 0.793126 | 0.827977 | 0.761241 | 1,030 | 543.99 | 121.46 |
+| 0.10 | 79.6013% | 0.797133 | 0.796001 | 0.826233 | 0.770713 | 966 | 512.64 | 116.46 |
+| 0.50 | 81.1735% | 0.812190 | 0.811629 | 0.831280 | 0.801454 | 916 | 502.87 | 112.55 |
+| 1.00 | **82.6224%** | **0.826260** | **0.826020** | **0.838631** | **0.825412** | 1,092 | 507.77 | 126.30 |
+
+The learning rate of 1.0 produced the highest validation performance
+among the tested values. The results also show that increasing the
+learning rate did not cause a monotonic increase in model size or
+training time.
+
+#### C. Base decision-tree depth
+
+The number of estimators was fixed at 100 and the learning rate was
+fixed at 1.0. The base decision-tree maximum depth was varied:
+
+`max_depth = [1, 2, 3, 4, 5]`
+
+| Base-tree depth | Accuracy | Balanced accuracy | Macro-F1 | ATTACK precision | ATTACK recall | Total nodes | Training time (s) | Model size (KB) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 78.7480% | 0.787899 | 0.787363 | 0.807244 | 0.778033 | 300 | 289.84 | 64.43 |
+| 2 | 81.7506% | 0.817958 | 0.817400 | 0.836810 | 0.807294 | 682 | 600.52 | 94.27 |
+| 3 | 82.6224% | 0.826260 | 0.826020 | 0.838631 | 0.825412 | 1,092 | 854.98 | 126.30 |
+| 4 | 83.3165% | 0.833498 | 0.833039 | 0.849965 | 0.825648 | 1,940 | 1,109.95 | 192.55 |
+| 5 | **83.7668%** | **0.837776** | **0.837491** | **0.850601** | **0.835246** | 3,692 | 1,180.08 | 329.43 |
+
+The depth-5 base-tree configuration produced the highest validation
+metrics among the tested depths, with a corresponding increase in
+model complexity.
+
+#### AdaBoost interpretation
+
+The strongest tested AdaBoost configuration was:
+
+- Number of estimators: 100
+- Learning rate: 1.0
+- Base decision-tree maximum depth: 5
+- Accuracy: 83.7668%
+- Macro-F1: 0.837491
+- ATTACK recall: 0.835246
+- Total nodes: 3,692
+- Serialized model size: 329.43 KB
+
+This configuration is the best candidate among the reported
+experiments, not a proven global optimum.
+
+The three experiments varied different parameters under different
+fixed settings. In particular, the estimator-count experiment used
+learning rate 0.1 and depth 3, whereas the depth experiment used
+learning rate 1.0. Therefore, the results do not establish the
+performance of a combined configuration such as 300 estimators,
+learning rate 1.0 and depth 5.
+
+AdaBoost training is sequential, and its training time increased
+substantially as the number and complexity of weak learners increased.
+This computational cost must be considered alongside detection
+performance.
+
+Results:
+
+- `results/adaboost_estimators_comparison.csv`
+- `results/adaboost_learning_rate_comparison.csv`
+- `results/adaboost_depth_comparison.csv`
+
+### 13.12 Extra Trees: Estimator Count, Maximum Depth and Minimum Leaf Size
+
+Three experiments were conducted to study the effect of ensemble size
+and tree complexity on Extra Trees classification performance.
+
+All experiments used the same 30 input features and the group-aware
+model-training and validation partition.
+
+#### A. Number of estimators
+
+The following parameters were held fixed:
+
+- Maximum depth: 10
+- Minimum samples per split: 2
+- Minimum samples per leaf: 1
+- Maximum features: square root of the input feature count
+- Criterion: Gini
+- Random state: 42
+- Parallel jobs: 4
+
+The number of estimators was varied:
+
+`n_estimators = [50, 100, 200, 300]`
+
+| Estimators | Accuracy | Balanced accuracy | Macro-F1 | ATTACK precision | ATTACK recall | Total nodes | Training time (s) | Prediction time (s) | Model size (KB) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 50 | 74.4822% | 0.746211 | 0.744822 | 0.778449 | 0.713462 | 42,248 | 16.98 | 0.287 | 3,322.13 |
+| 100 | 74.6073% | 0.747524 | 0.746071 | 0.780594 | 0.713297 | 84,444 | 33.24 | 0.508 | 6,638.23 |
+| 200 | 74.7666% | 0.749111 | 0.747665 | 0.782128 | 0.715050 | 172,380 | 66.95 | 0.947 | 13,547.29 |
+| 300 | **74.8075%** | **0.749590** | **0.748071** | **0.783540** | **0.713856** | 262,494 | 98.47 | 1.428 | 20,626.51 |
+
+Increasing the number of estimators produced only a small improvement
+in validation performance while increasing the ensemble size and
+computational cost.
+
+#### B. Maximum tree depth
+
+The number of estimators was fixed at 100. The maximum depth was
+varied:
+
+`max_depth = [5, 10, 15, 20]`
+
+| Maximum depth | Accuracy | Balanced accuracy | Macro-F1 | ATTACK precision | ATTACK recall | Total nodes | Training time (s) | Prediction time (s) | Model size (KB) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 5 | 70.9046% | 0.710162 | 0.709042 | 0.738559 | 0.683833 | 5,572 | 13.97 | 0.309 | 476.35 |
+| 10 | 74.6073% | 0.747524 | 0.746071 | 0.780594 | 0.713297 | 84,444 | 32.70 | 0.521 | 6,638.23 |
+| 15 | 78.1655% | 0.782673 | 0.781637 | 0.810308 | 0.758682 | 678,026 | 52.07 | 0.727 | 53,011.82 |
+| 20 | **80.7483%** | **0.808196** | **0.807424** | **0.831161** | **0.791390** | 3,167,888 | 76.29 | 1.356 | 247,532.29 |
+
+Increasing maximum depth substantially improved validation
+performance, but also increased the number of nodes and serialized
+model size.
+
+#### C. Minimum samples per leaf
+
+The maximum depth was fixed at 20, with 100 estimators. The minimum
+number of samples required at a leaf was varied:
+
+`min_samples_leaf = [1, 2, 4, 8, 16]`
+
+| Minimum leaf samples | Accuracy | Balanced accuracy | Macro-F1 | ATTACK precision | ATTACK recall | Total nodes | Training time (s) | Model size (KB) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 80.7483% | 0.808196 | 0.807424 | 0.831161 | 0.791390 | 3,167,888 | 80.96 | 247,532.29 |
+| 2 | **80.7977%** | **0.808697** | **0.807919** | 0.831760 | 0.791718 | 2,448,426 | 79.33 | 191,324.32 |
+| 4 | 80.5833% | 0.806707 | 0.805797 | 0.832097 | 0.786081 | 1,772,820 | 82.45 | 138,542.60 |
+| 8 | 80.1578% | 0.802409 | 0.801537 | 0.827211 | 0.782816 | 1,153,178 | 82.97 | 90,133.07 |
+| 16 | 79.7920% | 0.798805 | 0.797886 | 0.824437 | 0.777945 | 785,128 | 76.05 | 61,379.17 |
+
+A minimum leaf size of 2 produced a slightly higher Macro-F1 than
+a minimum leaf size of 1 while reducing the total node count by
+approximately 22.7%.
+
+#### Extra Trees interpretation
+
+Among the tested configurations, the strongest Extra Trees candidate
+was:
+
+- Number of estimators: 100
+- Maximum depth: 20
+- Minimum samples per split: 2
+- Minimum samples per leaf: 2
+- Maximum features: square root of the input feature count
+- Criterion: Gini
+- Accuracy: 80.7977%
+- Macro-F1: 0.807919
+- ATTACK recall: 0.791718
+- Total nodes: 2,448,426
+- Serialized model size: approximately 186.84 MiB
+
+The model size and node count are particularly important observations.
+Although Extra Trees achieved reasonable validation performance, its
+large serialized model suggests a potentially challenging memory
+requirement for hardware implementation.
+
+The best values from separate experiments have not been jointly
+optimized. The configuration above is a candidate based on the
+depth-20 leaf-size experiment, not a globally optimized model.
+
+Results:
+
+- `results/extra_trees_estimators_comparison.csv`
+- `results/extra_trees_depth_comparison.csv`
+- `results/extra_trees_leaf_comparison.csv`
+
+### 13.13 Gaussian Naive Bayes: Variance Smoothing
+
+This experiment investigated the effect of the `var_smoothing`
+parameter on Gaussian Naive Bayes classification performance.
+
+The experiment used the same 30-feature reduced input set and the
+full model-training and validation partitions.
+
+The parameter varied was:
+
+`var_smoothing = [1e-12, 1e-11, 1e-10, 1e-9, 1e-8, 1e-7, 1e-6]`
+
+The default scikit-learn value is 1e-9.
+
+| Variance smoothing | Accuracy | Balanced accuracy | Macro-F1 | ATTACK precision | ATTACK recall | Training time (s) | Prediction time (s) | Model size (KB) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1e-12 | 64.5206% | 0.652397 | 0.637913 | 0.746985 | 0.482816 | 0.989 | 0.115 | 2.24 |
+| 1e-11 | **68.4600%** | **0.680608** | **0.679755** | 0.670991 | 0.774746 | 0.546 | 0.116 | 2.24 |
+| 1e-10 | 61.7959% | 0.607073 | 0.584842 | 0.591406 | 0.863763 | 0.549 | 0.118 | 2.24 |
+| 1e-9 | 61.2333% | 0.600580 | 0.573250 | 0.585445 | 0.877739 | 0.727 | 0.119 | 2.24 |
+| 1e-8 | 61.9892% | 0.607805 | 0.579248 | 0.589346 | 0.892832 | 0.562 | 0.117 | 2.24 |
+| 1e-7 | 62.4686% | 0.611782 | 0.578745 | 0.590163 | 0.916078 | 0.642 | 0.117 | 2.24 |
+| 1e-6 | 62.0186% | 0.607000 | 0.571630 | 0.586692 | **0.917935** | 0.597 | 0.120 | 2.24 |
+
+#### Observations
+
+- The value 1e-11 achieved the highest accuracy and Macro-F1 among
+  the tested configurations.
+- The value 1e-6 achieved the highest ATTACK recall, but its Macro-F1
+  was substantially lower.
+- The results demonstrate a trade-off between detecting attacks and
+  maintaining balanced classification performance.
+- The serialized model size remained approximately 2.24 KB across
+  all configurations.
+- Training and validation prediction were computationally inexpensive
+  compared with the tree-ensemble experiments.
+
+The best tested GaussianNB configuration by Macro-F1 was
+`var_smoothing=1e-11`. However, its Macro-F1 of 0.679755 remains
+substantially below the stronger tree-based candidates.
+
+GaussianNB assumes conditional independence between input features
+given the class. Correlations among network traffic features may
+limit its classification performance. Hyperparameter adjustment
+cannot necessarily overcome this modelling assumption.
+
+Results: `results/naive_bayes_smoothing_comparison.csv`
+
+### 13.14 K-Nearest Neighbours: Neighbour Count and Voting Weights
+
+This experiment investigated the influence of neighbour count and
+voting strategy on KNN classification performance.
+
+Unlike the other full-validation experiments, KNN was evaluated using
+a reproducible subset:
+
+- Training records: 20,000
+- Validation records: 10,000
+- Input features: 30
+- Training sample random state: 42
+- Validation sample random state: 42
+
+Features were standardized using a scaler fitted only on the
+training subset. The same fitted scaler was applied to the validation
+subset.
+
+The following settings were used:
+
+- Distance metric: Euclidean
+- Search algorithm: brute force
+- Parallel jobs: 2
+
+The parameters varied were:
+
+`n_neighbors = [3, 5, 7, 11, 15]`
+
+`weights = ["uniform", "distance"]`
+
+| Neighbours | Voting weights | Accuracy | Balanced accuracy | Macro-F1 | ATTACK precision | ATTACK recall | Prediction time (s) |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 3 | Uniform | 77.0300% | 0.771302 | 0.770263 | 0.798817 | 0.749139 | 0.205 |
+| 5 | Uniform | 77.3800% | 0.774804 | 0.773763 | 0.802326 | 0.752583 | 0.191 |
+| 7 | Uniform | 77.7300% | 0.778434 | 0.777277 | 0.807590 | 0.753349 | 0.203 |
+| 11 | Uniform | 77.9200% | 0.780324 | 0.779176 | 0.809348 | 0.755454 | 0.206 |
+| 15 | Uniform | 78.1500% | 0.782570 | 0.781470 | 0.810877 | 0.758898 | 0.266 |
+| 3 | Distance | 76.7800% | 0.768620 | 0.767736 | 0.793927 | 0.750478 | 0.213 |
+| 5 | Distance | 77.1900% | 0.772878 | 0.771860 | 0.800082 | 0.751244 | 0.205 |
+| 7 | Distance | 77.7500% | 0.778598 | 0.777474 | 0.807291 | 0.754305 | 0.183 |
+| 11 | Distance | 78.1100% | 0.782251 | 0.781079 | 0.811615 | 0.756793 | 0.172 |
+| 15 | Distance | **78.3600%** | **0.784606** | **0.783562** | **0.812067** | **0.762342** | 0.190 |
+
+#### Observations
+
+- The best tested configuration used 15 neighbours with distance
+  weighting.
+- Its accuracy was 78.36%, and its Macro-F1 was 0.783562.
+- Increasing the neighbour count generally improved validation
+  performance within the tested range.
+- Distance weighting produced a small improvement over uniform
+  weighting at 15 neighbours.
+- KNN training time was very small because the algorithm primarily
+  stores the training samples rather than constructing a complex
+  predictive model during fitting.
+- The serialized model, including the scaler, was approximately
+  4,846 KB (4.73 MiB).
+
+#### Evaluation limitation and hardware implications
+
+The KNN results must not be directly ranked against the other
+algorithms evaluated on the complete 350,203-record validation
+partition. The KNN results are based on a 10,000-record validation
+subset and 20,000 training records.
+
+KNN prediction requires distance calculations between each incoming
+sample and stored training samples. Consequently, increasing the
+number of stored samples can increase memory requirements and
+inference computation.
+
+This characteristic may make KNN less suitable for a resource-
+constrained FPGA implementation, despite its relatively simple
+training procedure.
+
+The best tested KNN configuration is a subset-evaluation candidate,
+not a final model selection.
+
+Results: `results/knn_comparison.csv`
+
+### 13.15 Overall Interpretation of Additional Experiments
+
+The additional hyperparameter experiments broadened the evaluation
+to include AdaBoost, Extra Trees, Gaussian Naive Bayes and KNN.
+
+The results illustrate that classification performance alone is
+insufficient for selecting a model for an FPGA-based intrusion
+detection system.
+
+The experiments reveal several different trade-offs:
+
+- AdaBoost achieved its best tested Macro-F1 of 0.837491 with
+  100 estimators, learning rate 1.0 and base-tree depth 5, but
+  required substantially more training time than several alternatives.
+- Extra Trees achieved a Macro-F1 of 0.807919 in its best tested
+  leaf-size configuration, but its serialized model was approximately
+  186.84 MiB.
+- GaussianNB had a very small serialized model and low software
+  computation time, but its best tested Macro-F1 was only 0.679755.
+- KNN achieved a Macro-F1 of 0.783562 on a smaller subset, but
+  storing training samples and performing distance calculations
+  introduce memory and inference costs.
+
+These results should be interpreted alongside the previously
+investigated Decision Tree, Random Forest and Gradient Boosting
+configurations.
+
+The current experiments do not establish a final algorithm.
+In particular:
+
+1. KNN was evaluated on a smaller subset and requires a common-size
+   evaluation before direct comparison.
+2. The hyperparameter searches were limited and generally varied
+   one parameter at a time.
+3. The best values from separate experiments have not necessarily
+   been tested together.
+4. Validation results are candidate-selection evidence, not final
+   generalization results.
+5. Software model size, node count and batch prediction time are
+   not substitutes for measured FPGA resource utilisation and
+   hardware inference latency.
+
+The next stage should consolidate the strongest candidate
+configurations, verify that their evaluation conditions are
+comparable, and select a small number of finalists for evaluation
+on the untouched test partition.
+
+The eventual hardware evaluation must measure actual FPGA LUT, FF,
+BRAM and DSP utilisation, operating frequency, inference latency
+and the end-to-end packet-processing path. The final choice must
+consider both detection performance and hardware feasibility.
