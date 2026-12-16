@@ -8,25 +8,20 @@ __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
 
-# Datasets
+# Datasets and generated data
 dataset/raw/
 dataset/processed/
 dataset/CICIoT2023/raw/
 dataset/CICIoT2023/processed/
+dataset/CICIoT2023/experiments/
 
 # Large dataset archives
 *.zip
 
-# Model artifacts
-models/*.pkl
-models/*.joblib
-models/*.h5
-models/*.onnx
+# Trained models and model artifacts
+models/
 
 # Temporary files
 *.tmp
 *.log
 .DS_Store
-
-# Generated experiment datasets
-dataset/CICIoT2023/experiments/

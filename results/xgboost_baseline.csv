@@ -1,0 +1,2 @@
+n_estimators,max_depth,learning_rate,subsample,colsample_bytree,tree_method,max_bin,accuracy,balanced_accuracy,macro_f1,attack_precision,attack_recall,training_time_seconds,prediction_time_seconds,model_size_kb,number_of_trees
+100,6,0.1,0.8,0.8,hist,128,0.847297,0.847823,0.847212,0.866781869237503,0.8354161302163515,8.731,0.119,541.07,100

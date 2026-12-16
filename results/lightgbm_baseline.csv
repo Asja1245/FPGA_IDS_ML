@@ -1,0 +1,2 @@
+n_estimators,learning_rate,num_leaves,max_depth,max_bin,accuracy,balanced_accuracy,macro_f1,attack_precision,attack_recall,training_time_seconds,prediction_time_seconds,model_size_kb,total_nodes
+100,0.1,31,-1,127,0.8514690051198877,0.8519064702320172,0.8513699886224904,0.8692697280932575,0.8415905592049395,5.980552773000454,0.43228223900041485,351.00390625,6100
