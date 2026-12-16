@@ -2472,3 +2472,162 @@ evaluation after the model and decision threshold have
 been selected.
 
 Results: `results/tuned_model_comparison.csv`
+
+### LightGBM gain-based feature-selection experiment
+
+**Date:** 16 December 2026
+
+**Purpose**
+
+A feature-selection experiment was conducted to investigate whether
+the 30-feature LightGBM input could be reduced while retaining
+classification performance. The objective was to examine the
+trade-off between input dimensionality, predictive performance
+and model complexity. The experiment does not assume that
+fewer input features necessarily produce a smaller FPGA
+implementation.
+
+**Feature-ranking method**
+
+The previously saved LightGBM model trained with
+`feature_fraction=0.7` was used to rank the 30 input features
+by gain importance. Gain importance measures the improvement
+in the model's objective attributed to splits using a feature.
+
+New LightGBM models were trained using the top 30, 25, 20,
+15 and 10 ranked features.
+
+The training and validation datasets contained 1,400,808
+and 350,203 records, respectively. The same model
+configuration was used for all five candidates:
+
+- Objective: binary classification
+- Number of estimators: 300
+- Learning rate: 0.15
+- Number of leaves: 255
+- Maximum depth: unlimited
+- Minimum child samples: 200
+- Feature fraction: 0.7
+- Bagging fraction: 0.8
+- Bagging frequency: 1
+- Maximum bin: 127
+- Random state: 42
+
+The untouched test set was not used.
+
+**Feature ranking**
+
+| Rank | Feature | Rank | Feature |
+|---:|---|---:|---|
+| 1 | Max | 16 | DNS |
+| 2 | HTTPS | 17 | ack_flag_number |
+| 3 | Time_To_Live | 18 | UDP |
+| 4 | Min | 19 | TCP |
+| 5 | IAT | 20 | IPv |
+| 6 | Rate | 21 | ICMP |
+| 7 | syn_flag_number | 22 | SSH |
+| 8 | Std | 23 | ece_flag_number |
+| 9 | psh_flag_number | 24 | Protocol Type |
+| 10 | AVG | 25 | DHCP |
+| 11 | Header_Length | 26 | cwr_flag_number |
+| 12 | HTTP | 27 | IRC |
+| 13 | fin_flag_number | 28 | IGMP |
+| 14 | rst_flag_number | 29 | SMTP |
+| 15 | Variance | 30 | Telnet |
+
+**Validation results**
+
+| Features | Accuracy | Balanced accuracy | Macro-F1 | ATTACK precision | ATTACK recall |
+|---:|---:|---:|---:|---:|---:|
+| 30 | 0.870818 | 0.871153 | 0.870709 | 0.885974 | 0.863248 |
+| 25 | 0.870681 | 0.871016 | 0.870572 | 0.885852 | 0.863100 |
+| 20 | 0.869404 | 0.869746 | 0.869296 | 0.884749 | 0.861681 |
+| 15 | 0.866897 | 0.867154 | 0.866772 | 0.880861 | 0.861089 |
+| 10 | 0.859116 | 0.859349 | 0.858981 | 0.873051 | 0.853852 |
+
+**Training and model-complexity measurements**
+
+| Features | Training time (s) | Prediction time (s) | Model size (KB) | Total nodes |
+|---:|---:|---:|---:|---:|
+| 30 | 22.66 | 2.843 | 8140.36 | 152700 |
+| 25 | 22.02 | 2.800 | 8136.84 | 152700 |
+| 20 | 24.02 | 2.860 | 8132.89 | 152700 |
+| 15 | 20.73 | 2.811 | 8117.70 | 152700 |
+| 10 | 14.56 | 2.752 | 8107.22 | 152700 |
+
+Prediction time is the measured time for predicting the complete
+350,203-record validation set. These timings are software
+measurements on the development system and are not FPGA
+inference latency measurements.
+
+**Interpretation**
+
+- The 30-feature candidate achieved the highest Macro-F1
+  (0.870709) and ATTACK recall (0.863248) within this
+  feature-selection experiment.
+- The 25-feature candidate achieved a Macro-F1 of 0.870572
+  and ATTACK recall of 0.863100. The differences from the
+  30-feature candidate were very small.
+- Reducing the input to 20, 15 and 10 features resulted in
+  progressively lower Macro-F1 and ATTACK recall.
+- The 25-feature candidate removes five low-ranked features
+  while retaining nearly the same validation performance.
+  This makes it a useful reduced-input candidate for further
+  investigation.
+- Model size decreased only slightly, from 8140.36 KB
+  with 30 features to 8136.84 KB with 25 features.
+- All five models contained exactly 152,700 nodes. Therefore,
+  this experiment did not demonstrate a reduction in tree
+  structure or model complexity from reducing the input
+  feature count.
+- Fewer input features may simplify feature extraction and
+  input handling in a hardware design, but actual FPGA
+  resource savings have not yet been measured.
+
+The 30-feature result in this experiment (Macro-F1 0.870709)
+is a newly retrained candidate and is distinct from the
+previous feature-fraction experiment's saved 30-feature
+result (Macro-F1 0.871110). The results belong to separate
+training runs and should not be treated as identical
+measurements.
+
+Gain importance provides a ranking heuristic, not proof that
+a feature is irrelevant. The results apply to this dataset,
+split and LightGBM configuration. Repeated evaluation on
+the same validation set also means these results are
+model-selection results, not an unbiased final performance
+estimate.
+
+**Artifact status**
+
+The following files were generated:
+
+- `results/lightgbm_feature_selection.csv`
+- `models/lightgbm_feature_selection/lightgbm_top_30_features.txt`
+- `models/lightgbm_feature_selection/lightgbm_top_25_features.txt`
+- `models/lightgbm_feature_selection/lightgbm_top_20_features.txt`
+- `models/lightgbm_feature_selection/lightgbm_top_15_features.txt`
+- `models/lightgbm_feature_selection/lightgbm_top_10_features.txt`
+
+A JSON metadata file containing the selected features,
+parameters, validation metrics and model measurements was
+saved alongside each model.
+
+The 25-feature model was independently loaded and verified
+to contain 25 input features and 300 trees. The 30-feature
+model was independently loaded and verified to contain
+30 input features and 300 trees. The other three model
+files were generated successfully, but have not yet been
+independently checked in this verification step.
+
+**Current decision**
+
+Retain the 30-feature LightGBM candidate as the performance
+reference and the 25-feature candidate as a reduced-input
+alternative. Neither is declared the final FPGA classifier.
+The final decision must consider classification performance,
+feature-extraction requirements, hardware architecture,
+LUT, FF, BRAM and DSP utilisation, timing and inference
+latency.
+
+Results: `results/lightgbm_feature_selection.csv`
