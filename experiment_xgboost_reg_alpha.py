@@ -16,14 +16,14 @@ from sklearn.metrics import (
 
 TRAIN_PATH = "dataset/CICIoT2023/experiments/number10_binary/train_model.csv.gz"
 VALIDATION_PATH = "dataset/CICIoT2023/experiments/number10_binary/validation.csv.gz"
-OUTPUT_PATH = Path("results/xgboost_reg_alpha_experiment.csv")
+OUTPUT_PATH = Path("results/xgboost_reg_alpha_depth12_experiment.csv")
 
 REG_ALPHA_VALUES = [0, 0.001, 0.01, 0.1, 1.0, 10.0]
 
 N_ESTIMATORS = 300
-MAX_DEPTH = 8
-LEARNING_RATE = 0.2
-MIN_CHILD_WEIGHT = 7
+MAX_DEPTH = 12
+LEARNING_RATE = 0.1
+MIN_CHILD_WEIGHT = 5
 GAMMA = 0
 
 REMOVED_FEATURES = [

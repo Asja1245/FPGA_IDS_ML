@@ -16,11 +16,11 @@ from sklearn.metrics import (
 
 TRAIN_PATH = "dataset/CICIoT2023/experiments/number10_binary/train_model.csv.gz"
 VALIDATION_PATH = "dataset/CICIoT2023/experiments/number10_binary/validation.csv.gz"
-OUTPUT_PATH = Path("results/xgboost_learning_rate_experiment.csv")
+OUTPUT_PATH = Path("results/xgboost_learning_rate_depth12_experiment.csv")
 
 LEARNING_RATES = [0.01, 0.03, 0.05, 0.1, 0.2]
 N_ESTIMATORS = 300
-MAX_DEPTH = 8
+MAX_DEPTH = 12
 
 REMOVED_FEATURES = [
     "Tot size", "Tot sum", "LLC", "ARP",
@@ -74,6 +74,10 @@ for learning_rate in LEARNING_RATES:
         n_estimators=N_ESTIMATORS,
         max_depth=MAX_DEPTH,
         learning_rate=learning_rate,
+        min_child_weight=5,
+        gamma=0,
+        reg_alpha=1,
+        reg_lambda=1,
         subsample=0.8,
         colsample_bytree=0.8,
         tree_method="hist",

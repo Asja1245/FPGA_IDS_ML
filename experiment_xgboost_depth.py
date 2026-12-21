@@ -16,9 +16,9 @@ from sklearn.metrics import (
 
 TRAIN_PATH = "dataset/CICIoT2023/experiments/number10_binary/train_model.csv.gz"
 VALIDATION_PATH = "dataset/CICIoT2023/experiments/number10_binary/validation.csv.gz"
-OUTPUT_PATH = Path("results/xgboost_depth_experiment.csv")
+OUTPUT_PATH = Path("results/xgboost_depth_300_estimators_experiment.csv")
 
-DEPTH_VALUES = [3, 4, 6, 8]
+DEPTH_VALUES = [4, 6, 8, 10, 12]
 
 REMOVED_FEATURES = [
     "Tot size", "Tot sum", "LLC", "ARP",
@@ -64,7 +64,7 @@ for depth in DEPTH_VALUES:
     model = xgb.XGBClassifier(
         objective="binary:logistic",
         eval_metric="logloss",
-        n_estimators=100,
+        n_estimators=300,
         max_depth=depth,
         learning_rate=0.1,
         subsample=0.8,
@@ -102,7 +102,7 @@ for depth in DEPTH_VALUES:
 
     row = {
         "max_depth": depth,
-        "n_estimators": 100,
+        "n_estimators": 300,
         "learning_rate": 0.1,
         "accuracy": accuracy_score(y_validation, y_pred),
         "balanced_accuracy": balanced_accuracy_score(y_validation, y_pred),

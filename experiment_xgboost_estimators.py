@@ -16,9 +16,9 @@ from sklearn.metrics import (
 
 TRAIN_PATH = "dataset/CICIoT2023/experiments/number10_binary/train_model.csv.gz"
 VALIDATION_PATH = "dataset/CICIoT2023/experiments/number10_binary/validation.csv.gz"
-OUTPUT_PATH = Path("results/xgboost_estimators_experiment.csv")
+OUTPUT_PATH = Path("results/xgboost_estimators_depth8_experiment.csv")
 
-ESTIMATOR_VALUES = [50, 100, 200, 300]
+ESTIMATOR_VALUES = [100, 200, 300, 400, 500]
 MAX_DEPTH = 8
 
 REMOVED_FEATURES = [

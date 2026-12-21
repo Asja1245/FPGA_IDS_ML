@@ -16,13 +16,13 @@ from sklearn.metrics import (
 
 TRAIN_PATH = "dataset/CICIoT2023/experiments/number10_binary/train_model.csv.gz"
 VALIDATION_PATH = "dataset/CICIoT2023/experiments/number10_binary/validation.csv.gz"
-OUTPUT_PATH = Path("results/xgboost_min_child_weight_experiment.csv")
+OUTPUT_PATH = Path("results/xgboost_min_child_weight_depth12_experiment.csv")
 
 MIN_CHILD_WEIGHT_VALUES = [1, 3, 5, 7, 10]
 
 N_ESTIMATORS = 300
-MAX_DEPTH = 8
-LEARNING_RATE = 0.2
+MAX_DEPTH = 12
+LEARNING_RATE = 0.1
 
 REMOVED_FEATURES = [
     "Tot size", "Tot sum", "LLC", "ARP",
