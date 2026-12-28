@@ -1,0 +1,8 @@
+test,input_rows,output_windows,protocol_type,rate,std,variance,rate_is_infinite,std_is_nan,variance_is_nan,status
+complete_10_packet_window,10,1,6.0,1.1111111111111112,30.276503540974915,916.6666666666666,False,False,False,PASS
+partial_4_packet_window,4,1,6.0,1.3333333333333333,12.909944487358056,166.66666666666666,False,False,False,PASS
+single_packet_window,1,1,6.0,inf,,,True,True,True,PASS
+zero_timestamp_span,4,1,6.0,inf,12.909944487358056,166.66666666666666,True,False,False,PASS
+protocol_mode_tie,4,1,6.0,1.3333333333333333,12.909944487358056,166.66666666666666,False,False,False,PASS
+nonmonotonic_timestamps,4,1,6.0,1.3333333333333333,12.909944487358056,166.66666666666666,False,False,False,PASS
+two_windows_10_plus_3,13,2,6.0,1.1111111111111112,30.276503540974915,916.6666666666666,False,False,False,PASS

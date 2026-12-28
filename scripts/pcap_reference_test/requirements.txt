@@ -1,0 +1,5 @@
+# Tested in the isolated PCAP reference environment (Python 3.14)
+dpkt==1.9.8
+scapy==2.8.0
+pandas==3.1.2
+numpy==2.5.5
