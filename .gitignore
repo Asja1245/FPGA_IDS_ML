@@ -25,3 +25,5 @@ models/
 *.tmp
 *.log
 .DS_Store
+
+hardware/integrated_vivado/FPGA_IDS/ip_upgrade.log
