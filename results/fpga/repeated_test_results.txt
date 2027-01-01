@@ -1,0 +1,15 @@
+FPGA IDS � REPEATED END-TO-END TEST RESULTS
+Date: 01-01-2027
+Test: 100 records / 10 windows per run
+
+Run 1: 1.827209 seconds � PASS (10/10)
+Run 2: 1.833841 seconds � PASS (10/10)
+Run 3: 1.835942 seconds � PASS (10/10)
+
+Successful runs: 3/3
+Total records: 300
+Total windows: 30
+Average elapsed time: 1.832331 seconds
+Average throughput: 54.58 records/second
+
+Firmware: Updated with per-client timestamp-state reset.
